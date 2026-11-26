@@ -37,6 +37,9 @@ Thumbs.db
 logs/
 *.log
 
-# Frontend (for future use)
+# Frontend
 frontend/node_modules/
 frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+frontend/blob-report/
