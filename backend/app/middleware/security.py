@@ -47,7 +47,9 @@ def get_client_ip(request: Request) -> str:
 
 async def security_middleware(request: Request, call_next):
     path = request.url.path
-    is_docs_path = any(path.startswith(p) for p in EXCLUDED_DOCS_PATHS)
+    is_docs_path = path == "/" or any(
+        path.startswith(p) for p in EXCLUDED_DOCS_PATHS if p != "/"
+    )
 
     content_length = request.headers.get("content-length")
     if content_length:
