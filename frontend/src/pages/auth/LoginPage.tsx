@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { useAuth } from "../../context/AuthContext"
 import { Button } from "../../components/ui/button"
 import { Input } from "../../components/ui/input"
-import { AlertCircle, FlaskConical, Calendar, ArrowRight } from "lucide-react"
+import { AlertCircle, Calendar } from "lucide-react"
 
 export function LoginPage() {
   const [email, setEmail] = useState("")

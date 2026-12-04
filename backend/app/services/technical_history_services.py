@@ -11,6 +11,8 @@ from app.exceptions.exceptions import (
     TechnicalHistoryNotFoundError,
 )
 from app.repositories.resource_repository import ResourceRepository
+from app.repositories.room_repository import room_repository
+from app.utils.access import ensure_room_custody, is_structure_admin
 from app.repositories.technical_history_repository import TechnicalHistoryRepository
 
 technical_history_repository = TechnicalHistoryRepository()
@@ -35,22 +37,34 @@ class TechnicalHistoryService:
             created_at=h.created_at,
         )
 
-    async def get_by_id(self, db: AsyncSession, history_id: int) -> TechnicalHistory:
+    async def get_by_id(
+        self, db: AsyncSession, history_id: int, actor: Optional[User] = None
+    ) -> TechnicalHistory:
         item = await technical_history_repository.get_detailed(db, history_id)
         if not item:
             raise TechnicalHistoryNotFoundError(history_id)
+        if actor is not None and not is_structure_admin(actor) and item.resource is not None:
+            ensure_room_custody(
+                actor, await room_repository.get_by_id(db, item.resource.sala_id), "consultarea acestei înregistrări"
+            )
         return item
 
     async def list_page(
         self,
         db: AsyncSession,
+        actor: User,
         resursa_id: Optional[int] = None,
         utilizator_id: Optional[int] = None,
         skip: int = 0,
         limit: int = 50,
     ) -> PaginatedResponse[TechnicalHistoryResponse]:
         items, total = await technical_history_repository.list_page(
-            db, resursa_id=resursa_id, utilizator_id=utilizator_id, skip=skip, limit=limit
+            db,
+            resursa_id=resursa_id,
+            utilizator_id=utilizator_id,
+            responsabil_id=None if is_structure_admin(actor) else actor.id_utilizator,
+            skip=skip,
+            limit=limit,
         )
         return PaginatedResponse(
             items=[self._to_response(item) for item in items],
@@ -65,6 +79,10 @@ class TechnicalHistoryService:
         resource = await resource_repository.get_by_id(db, data.resursa_id)
         if not resource:
             raise ResourceNotFoundError(data.resursa_id)
+        if not is_structure_admin(actor):
+            ensure_room_custody(
+                actor, await room_repository.get_by_id(db, resource.sala_id), "intervenții asupra acestei resurse"
+            )
 
         stare_anterioara = resource.stare_tehnica
         stare_noua = data.stare_noua

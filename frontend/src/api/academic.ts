@@ -228,6 +228,18 @@ export const academicApi = {
     return data
   },
 
+  async getRoomResponsibles(): Promise<
+    { id_utilizator: number; nume: string; email: string; rol: string | null }[]
+  > {
+    const { data } = await api.get("/rooms/responsibles")
+    return data
+  },
+
+  async assignRoomResponsible(id: number, responsabil_id: number): Promise<Room> {
+    const { data } = await api.put<Room>(`/rooms/${id}/responsible`, { responsabil_id })
+    return data
+  },
+
   async activateRoom(id: number): Promise<Room> {
     const { data } = await api.post<Room>(`/rooms/${id}/activate`)
     return data

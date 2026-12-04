@@ -8,10 +8,7 @@ import { useAdminInventory } from "./hooks/useAdminInventory"
 import { AdminStats } from "./components/AdminStats"
 import { InventorySection } from "./components/InventorySection"
 import { ResourceEditorPanel } from "./components/ResourceEditorPanel"
-import { UsersSection } from "./components/UsersSection"
-import { AuditSection } from "./components/AuditSection"
 import { RbacMatrix } from "./components/RbacMatrix"
-import { SecuritySection } from "./components/SecuritySection"
 
 export function AdminPage() {
   const { user } = useAuth()
@@ -39,7 +36,7 @@ export function AdminPage() {
             <h1 className="text-2xl font-bold tracking-tight text-neutral-950">Administrare sistem RRM</h1>
             <Badge variant="outline">Administrator</Badge>
           </div>
-          <p className="text-sm text-neutral-500">Inventar, roluri și securitate RRM.</p>
+          <p className="text-sm text-neutral-500">Inventar, cereri și roluri RRM.</p>
         </header>
 
         <AdminStats counts={inv.counts} />
@@ -61,8 +58,6 @@ export function AdminPage() {
               onEdit={setEditing}
               onToggleActive={(r) => inv.setActive(r.id, !r.is_active)}
             />
-            <UsersSection />
-            <AuditSection />
           </div>
           <div className="space-y-6">
             <ResourceEditorPanel
@@ -72,7 +67,6 @@ export function AdminPage() {
               onSave={inv.saveResource}
               onReset={() => setEditing(null)}
             />
-            <SecuritySection />
           </div>
         </div>
 

@@ -1,6 +1,6 @@
 from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.api.schemas.academic import Page, RoomCreate, RoomResponse, RoomUpdate
+from app.api.schemas.academic import Page, RoomCreate, RoomResponse, RoomUpdate, UserBrief
 from app.db.models import Room, TipSala, User
 from app.exceptions.academic_exceptions import (
     DepartmentInactiveError,
@@ -85,6 +85,10 @@ class RoomService:
         if active_rooms >= MAX_ROOMS_PER_RESPONSIBLE:
             raise RoomResponsibleLimitExceededError(user.nume, MAX_ROOMS_PER_RESPONSIBLE)
         return user
+
+    async def list_responsibles(self, db: AsyncSession) -> list[UserBrief]:
+        users = await auth_repository.list_by_role_names(db, sorted(ROOM_RESPONSIBLE_ROLES))
+        return [UserBrief.from_model(u) for u in users]
 
     async def _refreshed(self, db: AsyncSession, room_id: int) -> RoomResponse:
         room = await room_repository.get_detailed(db, room_id)
