@@ -65,9 +65,11 @@ export function RoomLocatorCard({
               <Badge className="rounded-lg bg-neutral-950 text-white text-xs font-bold px-2.5 py-0.5">
                 {meta.shortCode}
               </Badge>
-              <span className="font-mono text-[11px] font-semibold text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-md">
-                {room.cod}
-              </span>
+              {meta.shortCode !== room.cod && (
+                <span className="font-mono text-[11px] font-semibold text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-md">
+                  {room.cod}
+                </span>
+              )}
               <Badge
                 variant="outline"
                 className="rounded-full bg-emerald-50 border-emerald-200 text-emerald-800 text-[10px] font-semibold px-2.5 py-0.5 gap-1"

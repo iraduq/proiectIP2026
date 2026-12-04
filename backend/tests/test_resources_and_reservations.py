@@ -5,11 +5,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import (
     Category,
-    Faculty,
-    Reservation,
     Resource,
     Room,
-    StareRezervare,
     StareTehnica,
     User,
 )

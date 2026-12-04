@@ -38,8 +38,7 @@ export function LabHeader({ labName, department, faculty }: Props) {
           Context curent: {labName || "—"}{faculty ? ` · ${faculty}` : ""}
         </div>
         <p className="mt-0.5 pl-6 text-sm font-light text-neutral-950">
-          Profesorii și responsabilii de laborator aprobă sau resping motivat cererile și înregistrează predarea / returul.
-          Filtrul {labName || "laboratorului"} nu reprezintă un rol de acces separat.
+          Aprobi sau respingi motivat cererile și înregistrezi predarea / returul pentru sălile pe care le gestionezi.
         </p>
       </div>
     </>

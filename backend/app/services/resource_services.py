@@ -9,14 +9,13 @@ from app.api.schemas.resources import (
     ResourceResponse,
     ResourceUpdate,
 )
-from app.db.models import Resource, StareTehnica, User, UserRole
+from app.db.models import Resource, StareTehnica, User
 from app.exceptions.academic_exceptions import ResourceFieldsRestrictedError, RoomInactiveError
 from app.exceptions.exceptions import (
     AppException,
     CategoryNotFoundError,
     ResourceNotFoundError,
     RoomNotFoundError,
-    UnauthorizedAccessError,
 )
 from app.repositories.category_repository import CategoryRepository
 from app.repositories.resource_repository import ResourceRepository
@@ -273,7 +272,7 @@ class ResourceService:
         days_count: int = 5,
     ) -> ResourceAvailabilityResponse:
         res = await self.get_by_id(db, resource_id)
-        from datetime import datetime, date, time, timedelta, timezone
+        from datetime import datetime, time, timedelta, timezone
         from sqlalchemy import select
         from app.db.models import Reservation, StareRezervare
 

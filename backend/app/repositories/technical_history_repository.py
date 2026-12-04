@@ -2,7 +2,7 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
-from app.db.models import Resource, Room, TechnicalHistory, User
+from app.db.models import Resource, Room, TechnicalHistory
 from app.repositories.base_repository import BaseRepository
 
 

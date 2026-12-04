@@ -2,7 +2,7 @@ from typing import Optional
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
-from app.db.models import Category, Department, Faculty, Resource, Room, StareTehnica
+from app.db.models import Department, Faculty, Resource, Room, StareTehnica
 from app.repositories.base_repository import BaseRepository, like_pattern
 
 

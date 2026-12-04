@@ -23,3 +23,11 @@ def validate_interval(start: datetime, end: datetime, now: datetime | None = Non
         raise InvalidReservationIntervalError(
             f"Durata maximă a unei rezervări este de {MAX_RESERVATION_DAYS} de zile."
         )
+
+
+def ensure_not_expired(end: datetime, now: datetime | None = None) -> None:
+    """O cerere al cărei interval s-a încheiat nu mai poate fi aprobată."""
+    if _aware(end) <= (now or datetime.now(timezone.utc)):
+        raise InvalidReservationIntervalError(
+            "Intervalul cererii a trecut deja, deci nu mai poate fi aprobată. Respinge cererea."
+        )

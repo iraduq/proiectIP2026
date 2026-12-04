@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.utils.reservation_rules import validate_interval
+from app.utils.reservation_rules import ensure_not_expired, validate_interval
 from app.api.schemas.resources import (
     PaginatedResponse,
     ReservationCreate,
@@ -11,14 +11,12 @@ from app.api.schemas.resources import (
 )
 from app.db.models import (
     Reservation,
-    Resource,
     StareRezervare,
     StareTehnica,
     User,
     UserRole,
 )
 from app.exceptions.exceptions import (
-    DuplicateCategoryReservationError,
     ReservationConflictError,
     ReservationLimitExceededError,
     ReservationNotFoundError,
@@ -27,8 +25,6 @@ from app.exceptions.exceptions import (
     ResourceInMaintenanceError,
     ResourceNotFoundError,
     ResourceUnavailableError,
-    SpecializationAccessDeniedError,
-    StudentMatricolRequiredError,
     UnauthorizedAccessError,
 )
 from app.repositories.reservation_repository import ReservationRepository
@@ -198,11 +194,6 @@ class ReservationService:
             return self._to_response(reservation)
 
         is_owner = reservation.utilizator_id == actor.id_utilizator
-        is_staff = actor.role_rel.name in [
-            UserRole.ADMINISTRATOR.value,
-            UserRole.PROFESOR.value,
-            UserRole.RESPONSABIL_LABORATOR.value,
-        ]
 
         if new_state == StareRezervare.ANULATA:
             if not is_owner and not is_structure_admin(actor):
@@ -225,6 +216,7 @@ class ReservationService:
                 raise UnauthorizedAccessError("Doar responsabilul de laborator al sălii sau un administrator poate aproba rezervări.")
             if current_state != StareRezervare.IN_ASTEPTARE:
                 raise ReservationStateTransitionError(current_state.value, new_state.value)
+            ensure_not_expired(reservation.data_sfarsit)
 
         elif new_state == StareRezervare.RESPINSA:
             if is_structure_admin(actor):

@@ -20,9 +20,15 @@ export function useResourceDetail(resKey: string) {
     return d
   }, [])
 
-  const initialHour = useMemo(() => {
-    const h = new Date().getHours()
-    return h >= 8 && h <= 18 ? h : 9
+  // Prima oră liberă din viitor: ora următoare azi, sau 09:00 mâine dacă ziua de lucru s-a terminat.
+  const initialSlot = useMemo(() => {
+    const now = new Date()
+    const nextHour = now.getHours() + 1
+    if (nextHour >= 8 && nextHour <= 18) return { date: new Date(now), hour: nextHour }
+    if (nextHour < 8) return { date: new Date(now), hour: 9 }
+    const tomorrow = new Date(now)
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    return { date: tomorrow, hour: 9 }
   }, [])
 
   const [resource, setResource] = useState<Resource | null>(null)
@@ -37,8 +43,8 @@ export function useResourceDetail(resKey: string) {
   const [dayOffset, setDayOffset] = useState<number>(0)
   const days = useMemo(() => buildFiveDays(today, dayOffset), [today, dayOffset])
   const [bookingMode, setBookingMode] = useState<"HOURLY" | "MULTIDAY">("HOURLY")
-  const [selectedIsoDate, setSelectedIsoDate] = useState<string>(() => toIsoDateStr(new Date()))
-  const [selectedStartHour, setSelectedStartHour] = useState<number>(initialHour)
+  const [selectedIsoDate, setSelectedIsoDate] = useState<string>(() => toIsoDateStr(initialSlot.date))
+  const [selectedStartHour, setSelectedStartHour] = useState<number>(initialSlot.hour)
   const [durationHours, setDurationHours] = useState<number>(2)
   const [multiDaysCount, setMultiDaysCount] = useState<number>(2)
   const [multiEndHour, setMultiEndHour] = useState<number>(16)
@@ -100,6 +106,11 @@ export function useResourceDetail(resKey: string) {
     })
   }
 
+  const isSlotPast = (isoDate: string, hour: number): boolean => {
+    const [y, m, d] = isoDate.split("-").map(Number)
+    return new Date(y, (m || 1) - 1, d || 1, hour + 1, 0, 0, 0) <= new Date()
+  }
+
   const isSlotSelected = (isoDate: string, hour: number): boolean => {
     const [y, m, d] = isoDate.split("-").map(Number)
     const slotStart = new Date(y, (m || 1) - 1, d || 1, hour, 0, 0, 0)
@@ -131,7 +142,7 @@ export function useResourceDetail(resKey: string) {
   }
 
   const handleSelectSlot = (isoDate: string, hour: number) => {
-    if (isSlotOccupied(isoDate, hour)) return
+    if (isSlotOccupied(isoDate, hour) || isSlotPast(isoDate, hour)) return
     setErrorMsg(null)
     setBookingSuccess(null)
 
@@ -183,6 +194,10 @@ export function useResourceDetail(resKey: string) {
     }
     if (endDateTime <= startDateTime) {
       setErrorMsg("Data și ora de sfârșit trebuie să fie ulterioare datei și orei de început.")
+      return
+    }
+    if (startDateTime < new Date()) {
+      setErrorMsg("Intervalul ales a început deja. Alege o oră din viitor din calendar.")
       return
     }
     if (hasSlotConflict) {
@@ -272,6 +287,7 @@ export function useResourceDetail(resKey: string) {
     durationSummaryLabel,
     hasSlotConflict,
     isSlotOccupied,
+    isSlotPast,
     isSlotSelected,
     applyQuickHours,
     applyQuickDays,

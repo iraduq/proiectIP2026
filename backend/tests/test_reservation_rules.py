@@ -38,3 +38,11 @@ def test_too_long_rejected():
     with pytest.raises(InvalidReservationIntervalError):
         validate_interval(start, start + timedelta(days=MAX_RESERVATION_DAYS, hours=1), now=NOW)
     validate_interval(start, start + timedelta(days=MAX_RESERVATION_DAYS), now=NOW)
+
+
+def test_expired_request_cannot_be_approved():
+    from app.utils.reservation_rules import ensure_not_expired
+
+    with pytest.raises(InvalidReservationIntervalError):
+        ensure_not_expired(NOW - timedelta(hours=1), now=NOW)
+    ensure_not_expired(NOW + timedelta(hours=1), now=NOW)

@@ -38,7 +38,7 @@ export function LabHandoverCard({ labName, managerName, reservations, onHandOver
       <SectionHeading
         icon={<ArrowRightLeft />}
         title="Predare · cerere aprobată"
-        right={labName ? <Pill tone="neutral">Filtru: {labName}</Pill> : undefined}
+        right={labName ? <Pill tone="neutral">{labName}</Pill> : undefined}
       />
       <LabReservationField
         id="lab-handover-reservation"
@@ -47,7 +47,7 @@ export function LabHandoverCard({ labName, managerName, reservations, onHandOver
         onChange={setSelected}
         searchIcon
         disabledText="Nicio cerere aprobată de predat"
-        description={`Introdu manual sau scanează codul de inventar${labName ? ` (numai ${labName})` : ""}`}
+        description={`Introdu manual sau scanează codul de inventar${labName ? ` (din sălile tale)` : ""}`}
       />
       {reservation && (
         <div className="flex items-center gap-3 rounded-[10px] bg-neutral-100 p-3">

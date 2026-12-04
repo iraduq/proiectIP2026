@@ -83,7 +83,7 @@ export function ProfessorRequestsPanel({
               Activități didactice programate
             </h2>
             <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-800">
-              {profActivitiesCount} activități
+              {profActivitiesCount} {profActivitiesCount === 1 ? "activitate" : "activități"}
             </span>
           </div>
 

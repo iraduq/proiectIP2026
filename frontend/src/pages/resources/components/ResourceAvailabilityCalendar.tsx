@@ -1,4 +1,4 @@
-import { Calendar, Clock } from "lucide-react"
+import { Calendar } from "lucide-react"
 import { Card } from "../../../components/ui/card"
 
 export interface DayColumn {
@@ -66,6 +66,7 @@ interface ResourceAvailabilityCalendarProps {
   onPrevDays: () => void
   onNextDays: () => void
   isSlotOccupied: (isoDate: string, hour: number) => boolean
+  isSlotPast: (isoDate: string, hour: number) => boolean
   isSlotSelected: (isoDate: string, hour: number) => boolean
   onSelectSlot: (isoDate: string, hour: number) => void
 }
@@ -77,6 +78,7 @@ export function ResourceAvailabilityCalendar({
   onPrevDays,
   onNextDays,
   isSlotOccupied,
+  isSlotPast,
   isSlotSelected,
   onSelectSlot,
 }: ResourceAvailabilityCalendarProps) {
@@ -139,12 +141,20 @@ export function ResourceAvailabilityCalendar({
                   </td>
                   {days.map((day) => {
                     const occupied = isSlotOccupied(day.isoDate, hour)
-                    const selected = isSlotSelected(day.isoDate, hour)
+                    const past = isSlotPast(day.isoDate, hour)
+                    const selected = isSlotSelected(day.isoDate, hour) && !past
                     const conflictOnSlot = occupied && selected
 
                     return (
                       <td key={`${day.isoDate}-${hour}`} className="p-0">
-                        {conflictOnSlot ? (
+                        {past ? (
+                          <button
+                            type="button"
+                            disabled
+                            aria-label="Interval trecut"
+                            className="w-full h-8 rounded-lg bg-neutral-50 border border-dashed border-neutral-200 cursor-not-allowed"
+                          />
+                        ) : conflictOnSlot ? (
                           <button
                             type="button"
                             disabled
@@ -199,6 +209,10 @@ export function ResourceAvailabilityCalendar({
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded bg-neutral-950 inline-block" />
           Selectat
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded border border-dashed border-neutral-300 bg-neutral-50 inline-block" />
+          Trecut
         </span>
       </div>
     </Card>

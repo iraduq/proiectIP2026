@@ -31,7 +31,7 @@ export function LabActiveSection({ labName, reservations, onReturn }: Props) {
         right={
           <>
             <Pill tone="dark">{reservations.length} {reservations.length === 1 ? "activă" : "active"}</Pill>
-            {labName && <Pill tone="neutral">Filtru: {labName}</Pill>}
+            {labName && <Pill tone="neutral">{labName}</Pill>}
           </>
         }
       />

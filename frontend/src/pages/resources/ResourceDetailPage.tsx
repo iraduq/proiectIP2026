@@ -70,6 +70,7 @@ export function ResourceDetailPage() {
               onPrevDays={() => detail.setDayOffset((prev) => Math.max(0, prev - 5))}
               onNextDays={() => detail.setDayOffset((prev) => prev + 5)}
               isSlotOccupied={detail.isSlotOccupied}
+              isSlotPast={detail.isSlotPast}
               isSlotSelected={detail.isSlotSelected}
               onSelectSlot={detail.handleSelectSlot}
             />

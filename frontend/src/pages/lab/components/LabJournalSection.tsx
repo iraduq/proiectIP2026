@@ -32,6 +32,12 @@ const TONE: Record<StareTehnica, "neutral" | "outline" | "danger"> = {
   DEFECTA: "danger",
 }
 
+/** "MENTENANTA_PREVENTIVA" -> "Mentenanta preventiva" (lizibil în tabel). */
+function humanizeType(type: string): string {
+  const text = type.toLowerCase().replace(/_/g, " ")
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 export function LabJournalSection({ labName, managerName, entries, resources, onAdd }: Props) {
   const [page, setPage] = useState(1)
   const [resursaId, setResursaId] = useState("")
@@ -80,7 +86,7 @@ export function LabJournalSection({ labName, managerName, entries, resources, on
           <div key={h.id} className="flex min-h-[52px] items-center border-b border-neutral-200">
             <Cell className="w-[174px] shrink-0 whitespace-pre">{formatDateTime(h.created_at)}</Cell>
             <Cell className="w-[191px] shrink-0">{h.resursa_cod}</Cell>
-            <Cell className="w-[187px] shrink-0">{h.tip_interventie}</Cell>
+            <Cell className="w-[187px] shrink-0">{humanizeType(h.tip_interventie)}</Cell>
             <Cell className="min-w-[233px] flex-1">{h.descriere}</Cell>
             <Cell className="w-[196px] shrink-0">{h.utilizator_nume}</Cell>
             <Cell className="w-[115px] shrink-0">

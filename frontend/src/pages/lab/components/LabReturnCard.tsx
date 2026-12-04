@@ -43,7 +43,7 @@ export function LabReturnCard({ labName, managerName, reservations, preselected,
       <SectionHeading
         icon={<ArrowRightLeft />}
         title="Retur · finalizare"
-        right={labName ? <Pill tone="neutral">Filtru: {labName}</Pill> : undefined}
+        right={labName ? <Pill tone="neutral">{labName}</Pill> : undefined}
       />
       <LabReservationField
         id="lab-return-reservation"

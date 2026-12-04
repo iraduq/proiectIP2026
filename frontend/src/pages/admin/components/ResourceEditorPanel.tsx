@@ -4,7 +4,7 @@ import { Input } from "../../../components/ui/input"
 import { Textarea } from "../../../components/ui/textarea"
 import type { ResourcePayload } from "../../../api/resources"
 import type { Category, Resource, Room, StareTehnica } from "../../../types"
-import { STARE_LABELS } from "../data/adminDemoData"
+import { STARE_LABELS } from "../data/adminData"
 
 interface ResourceEditorPanelProps {
   resource: Resource | null
