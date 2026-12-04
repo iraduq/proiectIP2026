@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 import { academicApi } from "../../../api/academic"
-import { ALL_CATALOG_ITEMS } from "../../../data/catalogItems"
+import { resourceToCatalogItem } from "../../../data/catalog/fromResource"
+import { resourcesApi } from "../../../api/resources"
 import {
   DEFAULT_FALLBACK_ROOMS,
   formatFloorLabel,
   resolveLabMetadata,
 } from "../data/roomLocations"
 import type { RoomFormState } from "../components/RoomFormModal"
-import type { Department, Faculty, Room } from "../../../types"
+import type { Department, Faculty, Resource, Room } from "../../../types"
 
 const INITIAL_ROOM_FORM: RoomFormState = {
   departament_id: "",
@@ -22,6 +23,7 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
   const [rooms, setRooms] = useState<Room[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
   const [faculties, setFaculties] = useState<Faculty[]>([])
+  const [resources, setResources] = useState<Resource[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
   const [search, setSearch] = useState("")
@@ -38,12 +40,14 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
 
   const fetchInitialData = useCallback(async () => {
     try {
-      const [deptsRes, facsRes] = await Promise.all([
+      const [deptsRes, facsRes, resRes] = await Promise.all([
         academicApi.getDepartments({ limit: 100 }),
         academicApi.getFaculties({ limit: 100 }),
+        resourcesApi.getResources({ limit: 500 }),
       ])
       setDepartments(deptsRes.items)
       setFaculties(facsRes.items)
+      setResources(resRes.items)
     } catch {}
   }, [])
 
@@ -101,9 +105,9 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
       rooms.map((room) => {
         const meta = resolveLabMetadata(room)
         const floorText = formatFloorLabel(room.etaj)
-        const equipmentInRoom = ALL_CATALOG_ITEMS.filter(
-          (item) => item.roomLabel.toLowerCase() === meta.catalogRoomKey.toLowerCase()
-        )
+        const equipmentInRoom = resources
+          .filter((r) => r.sala_id === room.id)
+          .map(resourceToCatalogItem)
         return {
           room,
           meta,
@@ -113,7 +117,7 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
           facCode: getFacultyCode(room),
         }
       }),
-    [rooms, getDepartmentName, getFacultyCode]
+    [rooms, resources, getDepartmentName, getFacultyCode]
   )
 
   const filteredRooms = useMemo(() => {
@@ -217,6 +221,17 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
     }
   }
 
+  const deleteRoom = async (room: Room) => {
+    if (!window.confirm(`Ștergi laboratorul ${room.nume}? Acțiunea nu poate fi anulată.`)) return
+    try {
+      await academicApi.deleteRoom(room.id)
+      fetchRooms()
+    } catch (err: unknown) {
+      const errorObj = err as { response?: { data?: { detail?: string } } }
+      window.alert(errorObj.response?.data?.detail || "Laboratorul nu a putut fi șters.")
+    }
+  }
+
   const resetFilters = () => {
     setSearch("")
     setSelectedFloor("ALL")
@@ -226,6 +241,7 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
 
   return {
     roomsCount: rooms.length,
+    resourcesCount: resources.length,
     departments,
     isLoading,
     search,
@@ -249,6 +265,7 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
     openCreateModal,
     openEditModal,
     handleSubmit,
+    deleteRoom,
     resetFilters,
   }
 }

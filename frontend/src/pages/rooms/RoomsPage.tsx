@@ -13,20 +13,22 @@ import { Card } from "../../components/ui/card"
 export function RoomsPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const canEdit =
-    user?.rol === "ADMINISTRATOR" ||
-    user?.rol === "RESPONSABIL_LABORATOR" ||
-    Boolean(user?.permissions?.includes("rooms:write"))
-
-  const restrictedEdit = user?.rol === "RESPONSABIL_LABORATOR"
+  const isAdmin =
+    user?.rol === "ADMINISTRATOR" || Boolean(user?.permissions?.includes("structure:manage"))
+  const restrictedEdit = !isAdmin && user?.rol === "RESPONSABIL_LABORATOR"
+  const canEdit = isAdmin || restrictedEdit || Boolean(user?.permissions?.includes("rooms:write"))
   const catalog = useRoomsCatalog(user?.id_utilizator, restrictedEdit)
 
   return (
-    <AppLayout breadcrumbs={["Spațiu de lucru", "Laboratoare și săli"]}>
+    <AppLayout
+      breadcrumbs={["Spațiu de lucru", "Laboratoare și săli"]}
+      topBarBadges={isAdmin ? ["Administrare"] : restrictedEdit ? ["Editare limitată"] : undefined}
+    >
       <div className="max-w-7xl mx-auto space-y-5">
         <RoomsHeroCard
           roomsCount={catalog.roomsCount}
-          canEdit={canEdit}
+          resourcesCount={catalog.resourcesCount}
+          canCreate={isAdmin}
           onCreateClick={catalog.openCreateModal}
         />
 
@@ -79,11 +81,14 @@ export function RoomsPage() {
                   deptName={deptName}
                   facCode={facCode}
                   canEdit={canEdit}
+                  canDelete={isAdmin}
+                  restrictedEdit={restrictedEdit}
                   isExpanded={catalog.expandedRoomId === room.id}
                   onToggleExpand={(id) =>
                     catalog.setExpandedRoomId(catalog.expandedRoomId === id ? null : id)
                   }
                   onEdit={catalog.openEditModal}
+                  onDelete={catalog.deleteRoom}
                   onSelectEquipment={(resId) => navigate(`/resources/${resId}`)}
                   onBrowseResources={() => navigate("/resources")}
                 />

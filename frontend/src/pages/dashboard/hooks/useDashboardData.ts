@@ -2,7 +2,8 @@ import { useEffect, useState } from "react"
 import { reservationsApi } from "../../../api/reservations"
 import { resourcesApi } from "../../../api/resources"
 import type { DashboardBookingRow } from "../components/DashboardReservationsSection"
-import { getCatalogItemByIdOrCode } from "../../../data/catalogItems"
+import { ALL_CATALOG_ITEMS } from "../../../data/catalogItems"
+import { DEFAULT_RESOURCE_IMAGE } from "../../../data/catalog/fromResource"
 import type { Reservation, StudentQuota, User } from "../../../types"
 
 function formatReservationInterval(res: Reservation): string {
@@ -98,7 +99,7 @@ export function useDashboardData(user: User | null) {
   const returnedCount = myReservations.filter((r) => r.stare === "FINALIZATA").length
 
   const mapToRow = (r: Reservation, isUpcoming: boolean): DashboardBookingRow => {
-    const catalogMeta = getCatalogItemByIdOrCode(r.resursa_cod || r.resursa_id)
+    const catalogMeta = ALL_CATALOG_ITEMS.find((i) => i.code === r.resursa_cod)
     const end = new Date(r.data_sfarsit)
     const endHourMin = `${String(end.getHours()).padStart(2, "0")}:${String(end.getMinutes()).padStart(2, "0")}`
     const dueToday = !isUpcoming && isSameCalendarDay(end, now)
@@ -106,10 +107,10 @@ export function useDashboardData(user: User | null) {
     return {
       id: r.id,
       resourceId: r.resursa_id,
-      name: r.resursa_nume || catalogMeta.name,
-      code: r.resursa_cod || catalogMeta.code,
+      name: r.resursa_nume || r.resursa_cod || "Resursă",
+      code: r.resursa_cod || "",
       interval: formatReservationInterval(r),
-      room: r.sala_nume || catalogMeta.roomLabel,
+      room: r.sala_nume || "—",
       status: isUpcoming
         ? r.stare === "APROBATA"
           ? "Confirmat"
@@ -117,7 +118,7 @@ export function useDashboardData(user: User | null) {
         : "Activ",
       dueAlert: dueToday ? `Azi ${endHourMin}` : undefined,
       endTimeStr: endHourMin,
-      imageUrl: catalogMeta.imageUrl,
+      imageUrl: catalogMeta?.imageUrl ?? DEFAULT_RESOURCE_IMAGE,
     }
   }
 

@@ -174,7 +174,7 @@ export function ResourceAvailabilityCalendar({
                             onClick={() => onSelectSlot(day.isoDate, hour)}
                             className="w-full h-8 rounded-lg bg-white border border-neutral-200 text-neutral-800 hover:border-neutral-400 text-[11px] font-semibold transition-colors"
                           >
-                            Liber
+                            <span className="sr-only">Liber</span>
                           </button>
                         )}
                       </td>
@@ -199,10 +199,6 @@ export function ResourceAvailabilityCalendar({
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded bg-neutral-950 inline-block" />
           Selectat
-        </span>
-        <span className="flex items-center gap-1 text-neutral-400">
-          <Clock className="h-3 w-3" />
-          Poți rezerva atât pe ore în aceeași zi, cât și pe mai multe zile consecutive.
         </span>
       </div>
     </Card>
