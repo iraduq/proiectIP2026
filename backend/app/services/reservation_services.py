@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.utils.reservation_rules import validate_interval
 from app.api.schemas.resources import (
     PaginatedResponse,
     ReservationCreate,
@@ -18,7 +19,6 @@ from app.db.models import (
 )
 from app.exceptions.exceptions import (
     DuplicateCategoryReservationError,
-    InvalidReservationIntervalError,
     ReservationConflictError,
     ReservationLimitExceededError,
     ReservationNotFoundError,
@@ -80,8 +80,13 @@ class ReservationService:
         if not res:
             raise ReservationNotFoundError(reservation_id)
 
-        if actor and is_student(actor) and res.utilizator_id != actor.id_utilizator:
-            raise UnauthorizedAccessError("Puteți vizualiza doar propriile rezervări.")
+        if actor and res.utilizator_id != actor.id_utilizator and not is_structure_admin(actor):
+            room = res.resource.room if res.resource else None
+            is_room_resp = room is not None and room.responsabil_id == actor.id_utilizator
+            if not is_room_resp:
+                raise UnauthorizedAccessError(
+                    "Puteți vizualiza doar propriile rezervări sau pe cele din laboratoarele pe care le gestionați."
+                )
 
         return res
 
@@ -109,8 +114,7 @@ class ReservationService:
         if resource.stare_tehnica == StareTehnica.IN_MENTENANTA:
             raise ResourceInMaintenanceError(resource.id)
 
-        if data.data_sfarsit <= data.data_inceput:
-            raise InvalidReservationIntervalError("Data de sfârșit trebuie să fie ulterioară datei de început.")
+        validate_interval(data.data_inceput, data.data_sfarsit)
 
         if is_student(actor):
             active_count = await reservation_repository.count_active_by_user(db, actor.id_utilizator)
@@ -310,7 +314,7 @@ class ReservationService:
         current_state = reservation.stare
 
         self._ensure_custody_rights(actor, reservation)
-        if current_state != StareRezervare.APROBATA:
+        if current_state != StareRezervare.APROBATA or reservation.preluat_la is None:
             raise ReservationStateTransitionError(current_state.value, StareRezervare.FINALIZATA.value)
 
         reservation.stare = StareRezervare.FINALIZATA

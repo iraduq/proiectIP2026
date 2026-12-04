@@ -1,5 +1,14 @@
+import type { ReactNode } from "react"
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
-import { AuthProvider, useAuth } from "./context/AuthContext"
+import { AuthProvider } from "./context/AuthContext"
+import {
+  ProtectedRoute,
+  canManageLab,
+  canReadTechnical,
+  canUseStaffArea,
+  isAdminUser,
+} from "./components/common/ProtectedRoute"
+import { ToastHost } from "./components/common/ToastHost"
 import { LoginPage } from "./pages/auth/LoginPage"
 import { RegisterPage } from "./pages/auth/RegisterPage"
 import { WelcomePage } from "./pages/welcome/WelcomePage"
@@ -15,25 +24,10 @@ import { ProfessorDashboardPage } from "./pages/professor/ProfessorDashboardPage
 import { LabPage } from "./pages/lab/LabPage"
 import { GroupBookingPage } from "./pages/professor/GroupBookingPage"
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, isLoading } = useAuth()
+type Guard = Parameters<typeof ProtectedRoute>[0]["allow"]
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#fafafa]">
-        <div className="text-center space-y-3">
-          <div className="h-8 w-8 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <div className="text-xs text-neutral-500 font-medium">Se verifică autentificarea...</div>
-        </div>
-      </div>
-    )
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace />
-  }
-
-  return <>{children}</>
+function guarded(element: ReactNode, allow?: Guard) {
+  return <ProtectedRoute allow={allow}>{element}</ProtectedRoute>
 }
 
 export function App() {
@@ -43,107 +37,31 @@ export function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <DashboardPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/lab"
-            element={
-              <ProtectedRoute>
-                <LabPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/rooms"
-            element={
-              <ProtectedRoute>
-                <RoomsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/resources"
-            element={
-              <ProtectedRoute>
-                <ResourcesPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/resources/:id"
-            element={
-              <ProtectedRoute>
-                <ResourceDetailPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/reservations"
-            element={
-              <ProtectedRoute>
-                <ReservationsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/reservations/new"
-            element={<Navigate to="/resources/1" replace />}
-          />
+          <Route path="/dashboard" element={guarded(<DashboardPage />)} />
+          <Route path="/lab" element={guarded(<LabPage />, canManageLab)} />
+          <Route path="/rooms" element={guarded(<RoomsPage />)} />
+          <Route path="/resources" element={guarded(<ResourcesPage />)} />
+          <Route path="/resources/:id" element={guarded(<ResourceDetailPage />)} />
+          <Route path="/reservations" element={guarded(<ReservationsPage />)} />
+          <Route path="/reservations/new" element={<Navigate to="/resources" replace />} />
           <Route
             path="/technical-history"
-            element={
-              <ProtectedRoute>
-                <TechnicalHistoryPage />
-              </ProtectedRoute>
-            }
+            element={guarded(<TechnicalHistoryPage />, canReadTechnical)}
           />
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute>
-                <AdminPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/academic"
-            element={
-              <ProtectedRoute>
-                <AcademicAdminPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/professor"
-            element={
-              <ProtectedRoute>
-                <ProfessorDashboardPage />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/admin" element={guarded(<AdminPage />, isAdminUser)} />
+          <Route path="/admin/academic" element={guarded(<AcademicAdminPage />, isAdminUser)} />
+          <Route path="/professor" element={guarded(<ProfessorDashboardPage />, canUseStaffArea)} />
           <Route
             path="/professor/group-booking"
-            element={
-              <ProtectedRoute>
-                <GroupBookingPage />
-              </ProtectedRoute>
-            }
+            element={guarded(<GroupBookingPage />, canUseStaffArea)}
           />
-          <Route
-            path="/professor/approvals"
-            element={<Navigate to="/professor" replace />}
-          />
+          <Route path="/professor/approvals" element={<Navigate to="/professor" replace />} />
           <Route path="/welcome" element={<WelcomePage />} />
           <Route path="/" element={<WelcomePage />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </BrowserRouter>
+      <ToastHost />
     </AuthProvider>
   )
 }

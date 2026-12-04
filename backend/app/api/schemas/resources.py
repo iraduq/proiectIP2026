@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Generic, Optional, TypeVar
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.db.models import StareRezervare, StareTehnica
 
 ItemT = TypeVar("ItemT")
@@ -11,6 +11,27 @@ class PaginatedResponse(BaseModel, Generic[ItemT]):
     total: int
     skip: int
     limit: int
+
+
+_ALLOWED_IMAGE_PREFIXES = ("http://", "https://", "/")
+
+
+def _clean_resource_text(value: Optional[str], *, field: str) -> Optional[str]:
+    if value is None:
+        return value
+    value = value.strip()
+    if field == "nume" and len(value) < 2:
+        raise ValueError("Denumirea resursei trebuie să conțină cel puțin 2 caractere (fără spații).")
+    return value
+
+
+def _check_image_url(value: Optional[str]) -> Optional[str]:
+    if value is None or not value.strip():
+        return None
+    value = value.strip()
+    if not value.lower().startswith(_ALLOWED_IMAGE_PREFIXES) or value.startswith("//"):
+        raise ValueError("URL-ul imaginii trebuie să înceapă cu http://, https:// sau /.")
+    return value
 
 
 # ===================== CATEGORIES =====================
@@ -48,6 +69,16 @@ class ResourceCreate(BaseModel):
     stare_tehnica: StareTehnica = StareTehnica.DISPONIBILA
     imagine_url: Optional[str] = Field(None, max_length=500)
 
+    @field_validator("nume")
+    @classmethod
+    def _strip_nume(cls, v: Optional[str]) -> Optional[str]:
+        return _clean_resource_text(v, field="nume")
+
+    @field_validator("imagine_url")
+    @classmethod
+    def _validate_imagine(cls, v: Optional[str]) -> Optional[str]:
+        return _check_image_url(v)
+
 
 class ResourceUpdate(BaseModel):
     nume: Optional[str] = Field(None, min_length=2, max_length=255)
@@ -59,6 +90,16 @@ class ResourceUpdate(BaseModel):
     stare_tehnica: Optional[StareTehnica] = None
     imagine_url: Optional[str] = Field(None, max_length=500)
     is_active: Optional[bool] = None
+
+    @field_validator("nume")
+    @classmethod
+    def _strip_nume(cls, v: Optional[str]) -> Optional[str]:
+        return _clean_resource_text(v, field="nume")
+
+    @field_validator("imagine_url")
+    @classmethod
+    def _validate_imagine(cls, v: Optional[str]) -> Optional[str]:
+        return _check_image_url(v)
 
 
 class ResourceResponse(BaseModel):

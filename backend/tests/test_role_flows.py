@@ -192,3 +192,56 @@ async def test_technical_journal_permissions(client, seeded) -> None:
     assert created.status_code == 201, created.text
     ids = {h["id"] for h in await pages(client, "/api/technical-history", seeded["admin1"])}
     assert created.json()["id"] in ids
+
+
+@pytest.mark.asyncio
+async def test_lab_isolation_resources_journal_and_reservations(client, seeded) -> None:
+    """Un responsabil nu poate modifica/scrie/citi nimic din laboratorul altuia."""
+    res1 = await lab_resource(client, seeded["lab1"])
+    created = await book(client, seeded["student1"], res1["id"], 5)
+    assert created.status_code == 201
+    rid = created.json()["id"]
+
+    # resursă
+    forbidden = await client.patch(
+        f"/api/resources/{res1['id']}", headers=seeded["lab2"], json={"descriere": "intrus"}
+    )
+    assert forbidden.status_code == 403
+    ok = await client.patch(
+        f"/api/resources/{res1['id']}", headers=seeded["lab1"], json={"descriere": "actualizat de proprietar"}
+    )
+    assert ok.status_code == 200
+
+    # jurnal tehnic: scriere și citire
+    entry = {
+        "resursa_id": res1["id"], "tip_interventie": "Verificare",
+        "descriere": "intervenție test", "stare_noua": "DISPONIBILA",
+    }
+    assert (await client.post("/api/technical-history", headers=seeded["lab2"], json=entry)).status_code == 403
+    mine = await client.post("/api/technical-history", headers=seeded["lab1"], json=entry)
+    assert mine.status_code == 201
+    hid = mine.json()["id"]
+    assert (await client.get(f"/api/technical-history/{hid}", headers=seeded["lab2"])).status_code == 403
+    lab2_items = await pages(client, "/api/technical-history", seeded["lab2"])
+    assert hid not in {i["id"] for i in lab2_items}
+    lab1_items = await pages(client, "/api/technical-history", seeded["lab1"])
+    assert hid in {i["id"] for i in lab1_items}
+    admin_items = await pages(client, "/api/technical-history", seeded["admin1"])
+    assert hid in {i["id"] for i in admin_items}
+
+    # rezervare: nu o poate citi un profesor sau responsabilul altui laborator, dar da titularul/responsabilul/admin
+    for who, code in [("student1", 200), ("lab1", 200), ("admin1", 200), ("student2", 403), ("lab2", 403), ("prof1", 403)]:
+        got = await client.get(f"/api/reservations/{rid}", headers=seeded[who])
+        assert got.status_code == code, who
+
+
+@pytest.mark.asyncio
+async def test_resource_payload_validation(client, seeded) -> None:
+    res = await lab_resource(client, seeded["lab1"])
+    base = {"nume": "Test resursa", "cod_inventar": "VAL-001", "categorie_id": res["categorie_id"], "sala_id": res["sala_id"]}
+    admin = seeded["admin1"]
+    assert (await client.post("/api/resources", headers=admin, json={**base, "nume": "   "})).status_code == 422
+    bad = {**base, "cod_inventar": "VAL-002", "imagine_url": "javascript:alert(1)"}
+    assert (await client.post("/api/resources", headers=admin, json=bad)).status_code == 422
+    good = {**base, "cod_inventar": "VAL-003", "imagine_url": "https://exemplu.ro/poza.jpg"}
+    assert (await client.post("/api/resources", headers=admin, json=good)).status_code == 201

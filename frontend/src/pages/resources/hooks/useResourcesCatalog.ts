@@ -6,6 +6,7 @@ import {
   SPEC_KEYWORDS,
   type ResourceFilterValues,
 } from "../components/ResourceFilterBar"
+import { fetchAll } from "../../../utils/fetchAll"
 
 export const RESOURCES_PAGE_SIZE = 12
 
@@ -31,9 +32,8 @@ export function useResourcesCatalog(isStudent: boolean) {
   const loadResources = useCallback(() => {
     setIsLoading(true)
     setLoadError(null)
-    resourcesApi
-      .getResources({ limit: 500 })
-      .then((res) => setItems(res.items.filter((r) => r.is_active).map(resourceToCatalogItem)))
+    fetchAll((page) => resourcesApi.getResources(page))
+      .then((all) => setItems(all.filter((r) => r.is_active).map(resourceToCatalogItem)))
       .catch(() => setLoadError("Nu s-a putut încărca catalogul de resurse."))
       .finally(() => setIsLoading(false))
   }, [])

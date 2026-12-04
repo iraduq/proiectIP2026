@@ -10,6 +10,7 @@ import {
 } from "../components/ResourceAvailabilityCalendar"
 import { DEFAULT_RESOURCE_IMAGE } from "../../../data/catalog/fromResource"
 import type { Reservation, Resource, StudentQuota } from "../../../types"
+import { notify } from "../../../utils/notify"
 
 export function useResourceDetail(resKey: string) {
   const navigate = useNavigate()
@@ -65,7 +66,9 @@ export function useResourceDetail(resKey: string) {
             bookingsData.items.filter((b) => b.stare === "APROBATA" || b.stare === "IN_ASTEPTARE")
           )
         }
-      } catch {}
+      } catch {
+        notify.error("Nu am putut încărca resursa sau rezervările ei. Reîncearcă.")
+      }
     }
     loadResourceAndQuota(Number(resKey))
   }, [resKey])

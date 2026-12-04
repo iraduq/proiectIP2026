@@ -10,6 +10,7 @@ import { resourcesApi } from "../../api/resources"
 import { academicApi } from "../../api/academic"
 import { reservationsApi } from "../../api/reservations"
 import type { Resource, Room } from "../../types"
+import { notify, apiErrorMessage } from "../../utils/notify"
 
 export function GroupBookingPage() {
   const navigate = useNavigate()
@@ -40,7 +41,7 @@ export function GroupBookingPage() {
         if (resPage.items.length > 0) setSelectedResourceId(resPage.items[0].id)
         if (roomsPage.items.length > 0) setSelectedRoomId(roomsPage.items[0].id)
       } catch (e) {
-        console.error(e)
+        notify.error(apiErrorMessage(e, "Nu am putut încărca resursele și sălile."))
       }
     }
     loadData()

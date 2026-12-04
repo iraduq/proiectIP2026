@@ -21,7 +21,7 @@ from app.exceptions.exceptions import (
 from app.repositories.category_repository import CategoryRepository
 from app.repositories.resource_repository import ResourceRepository
 from app.repositories.room_repository import room_repository
-from app.utils.access import is_structure_admin, is_student
+from app.utils.access import ensure_room_custody, is_structure_admin, is_student
 from app.utils.structure_rules import RESOURCE_RESPONSIBLE_EDITABLE_FIELDS
 
 resource_repository = ResourceRepository()
@@ -168,6 +168,9 @@ class ResourceService:
         changes = data.model_dump(exclude_unset=True)
 
         if not is_structure_admin(actor):
+            ensure_room_custody(
+                actor, await room_repository.get_by_id(db, res.sala_id), "modificări asupra acestei resurse"
+            )
             restricted = sorted(set(changes) - RESOURCE_RESPONSIBLE_EDITABLE_FIELDS)
             if restricted:
                 raise ResourceFieldsRestrictedError(restricted)
@@ -193,6 +196,7 @@ class ResourceService:
             if not new_room:
                 raise RoomNotFoundError(changes["sala_id"])
             if new_room.id != res.sala_id:
+                ensure_room_custody(actor, new_room, "transferul într-o sală pe care nu o gestionează")
                 old_room = await room_repository.get_by_id(db, res.sala_id)
                 res.sala_id = new_room.id
                 from app.db.models import TechnicalHistory

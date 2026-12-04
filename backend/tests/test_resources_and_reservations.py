@@ -105,13 +105,26 @@ async def test_resource_crud_and_moving_between_labs(client: AsyncClient, db_ses
 
     lab_token = await get_auth_token(client, "lab1@univ.ro")
     lab_headers = {"Authorization": f"Bearer {lab_token}"}
+    my_rooms = (await client.get("/api/rooms/my?limit=100", headers=lab_headers)).json()["items"]
+    assert len(my_rooms) >= 2
+    # administratorul pune resursa într-o sală a lui lab1; lab1 o poate muta doar între sălile lui
+    res_to_mine = await client.patch(
+        f"/api/resources/{created_id}", headers=headers, json={"sala_id": my_rooms[0]["id"]}
+    )
+    assert res_to_mine.status_code == 200
     res_move = await client.patch(
         f"/api/resources/{created_id}",
         headers=lab_headers,
-        json={"sala_id": rooms[1].id},
+        json={"sala_id": my_rooms[1]["id"]},
     )
     assert res_move.status_code == 200
-    assert res_move.json()["sala_id"] == rooms[1].id
+    assert res_move.json()["sala_id"] == my_rooms[1]["id"]
+
+    foreign = next(r for r in rooms if r.id not in {m["id"] for m in my_rooms})
+    res_foreign = await client.patch(
+        f"/api/resources/{created_id}", headers=lab_headers, json={"sala_id": foreign.id}
+    )
+    assert res_foreign.status_code == 403
 
     res_logs = await client.get(f"/api/technical-history?resursa_id={created_id}", headers=lab_headers)
     assert res_logs.status_code == 200

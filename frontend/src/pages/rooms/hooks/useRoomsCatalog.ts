@@ -3,12 +3,13 @@ import { academicApi } from "../../../api/academic"
 import { resourceToCatalogItem } from "../../../data/catalog/fromResource"
 import { resourcesApi } from "../../../api/resources"
 import {
-  DEFAULT_FALLBACK_ROOMS,
   formatFloorLabel,
   resolveLabMetadata,
 } from "../data/roomLocations"
 import type { RoomFormState } from "../components/RoomFormModal"
 import type { Department, Faculty, Resource, Room } from "../../../types"
+import { notify, apiErrorMessage } from "../../../utils/notify"
+import { fetchAll } from "../../../utils/fetchAll"
 
 const INITIAL_ROOM_FORM: RoomFormState = {
   departament_id: "",
@@ -40,27 +41,32 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
 
   const fetchInitialData = useCallback(async () => {
     try {
-      const [deptsRes, facsRes, resRes] = await Promise.all([
-        academicApi.getDepartments({ limit: 100 }),
-        academicApi.getFaculties({ limit: 100 }),
-        resourcesApi.getResources({ limit: 500 }),
+      const [depts, facs, res] = await Promise.all([
+        fetchAll((page) => academicApi.getDepartments(page)),
+        fetchAll((page) => academicApi.getFaculties(page)),
+        fetchAll((page) => resourcesApi.getResources(page)),
       ])
-      setDepartments(deptsRes.items)
-      setFaculties(facsRes.items)
-      setResources(resRes.items)
-    } catch {}
+      setDepartments(depts)
+      setFaculties(facs)
+      setResources(res)
+    } catch {
+      notify.error("Nu am putut încărca lista de resurse din laboratoare.")
+    }
   }, [])
 
   const fetchRooms = useCallback(async () => {
     setIsLoading(true)
     try {
-      const res = await academicApi.getRooms({
-        limit: 100,
-        departament_id: selectedDeptId ? Number(selectedDeptId) : undefined,
-      })
-      setRooms(res.items && res.items.length > 0 ? res.items : DEFAULT_FALLBACK_ROOMS)
-    } catch {
-      setRooms(DEFAULT_FALLBACK_ROOMS)
+      const items = await fetchAll((page) =>
+        academicApi.getRooms({
+          ...page,
+          departament_id: selectedDeptId ? Number(selectedDeptId) : undefined,
+        })
+      )
+      setRooms(items)
+    } catch (err) {
+      setRooms([])
+      notify.error(apiErrorMessage(err, "Nu am putut încărca laboratoarele și sălile."))
     } finally {
       setIsLoading(false)
     }
@@ -228,7 +234,7 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
       fetchRooms()
     } catch (err: unknown) {
       const errorObj = err as { response?: { data?: { detail?: string } } }
-      window.alert(errorObj.response?.data?.detail || "Laboratorul nu a putut fi șters.")
+      notify.error(errorObj.response?.data?.detail || "Laboratorul nu a putut fi șters.")
     }
   }
 
