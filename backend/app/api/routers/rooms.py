@@ -1,7 +1,14 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.api.schemas.academic import Page, RoomCreate, RoomResponse, RoomResponsibleAssign, RoomUpdate
+from app.api.schemas.academic import (
+    Page,
+    RoomCreate,
+    RoomResponse,
+    RoomResponsibleAssign,
+    RoomUpdate,
+    UserBrief,
+)
 from app.db.database import get_db
 from app.db.models import TipSala, User
 from app.dependencies.auth import require_permission
@@ -76,6 +83,15 @@ async def list_my_rooms(
     current_user: User = Depends(require_permission(PermissionCode.STRUCTURE_READ)),
 ) -> Page[RoomResponse]:
     return await room_service.list_mine(db, current_user, skip, limit)
+
+
+@router.get("/responsibles", response_model=list[UserBrief])
+async def list_room_responsibles(
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_permission(PermissionCode.STRUCTURE_MANAGE)),
+) -> list[UserBrief]:
+    """Utilizatorii care pot fi desemnați responsabili de sală (pentru formularul administratorului)."""
+    return await room_service.list_responsibles(db)
 
 
 @router.get("/{room_id}", response_model=RoomResponse)

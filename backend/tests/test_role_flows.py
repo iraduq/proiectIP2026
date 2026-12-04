@@ -245,3 +245,28 @@ async def test_resource_payload_validation(client, seeded) -> None:
     assert (await client.post("/api/resources", headers=admin, json=bad)).status_code == 422
     good = {**base, "cod_inventar": "VAL-003", "imagine_url": "https://exemplu.ro/poza.jpg"}
     assert (await client.post("/api/resources", headers=admin, json=good)).status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_room_responsibles_list_and_admin_room_creation(client, seeded) -> None:
+    listed = await client.get("/api/rooms/responsibles", headers=seeded["admin1"])
+    assert listed.status_code == 200
+    people = listed.json()
+    assert people and {p["rol"] for p in people} <= {"RESPONSABIL_LABORATOR", "PROFESOR"}
+
+    # doar administratorul vede lista
+    for who in ("lab1", "prof1", "student1"):
+        assert (await client.get("/api/rooms/responsibles", headers=seeded[who])).status_code == 403
+
+    room = (await client.get("/api/rooms?limit=1", headers=seeded["admin1"])).json()["items"][0]
+    payload = {
+        "departament_id": room["departament_id"], "nume": "Laborator Audit", "cod": "AUD-LAB-1",
+        "tip_sala": "LABORATOR", "etaj": 1, "capacitate": 10, "responsabil_id": people[0]["id_utilizator"],
+    }
+    created = await client.post("/api/rooms", headers=seeded["admin1"], json=payload)
+    assert created.status_code == 201, created.text
+
+    # administratorul însuși nu poate fi responsabil (regula de rol rămâne)
+    me = (await client.get("/api/auth/me", headers=seeded["admin1"])).json()["id_utilizator"]
+    bad = await client.post("/api/rooms", headers=seeded["admin1"], json={**payload, "nume": "Laborator Audit 2", "cod": "AUD-LAB-2", "responsabil_id": me})
+    assert bad.status_code == 400

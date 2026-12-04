@@ -65,8 +65,25 @@ Vezi `securitate-zap.md`: scanare automată (spider + active scan) și manuală 
 | C-01 | Chrome, Firefox, Safari (ultimele versiuni) | Pagina `/lab` se afișează și funcționează identic |
 | C-02 | Rezoluții 1280, 1440, 1920 px | Fără suprapuneri sau scroll orizontal |
 
+## 6b. Cazuri adăugate după auditul din 03.12.2026
+
+| ID | Titlu | Rezultat așteptat | Automatizat |
+|----|-------|-------------------|-------------|
+| A-01 | Rezervare cu început în trecut | 400 `invalid_reservation_interval` | `test_reservation_rules.py` |
+| A-02 | Rezervare mai lungă de 30 de zile | 400 `invalid_reservation_interval` | `test_reservation_rules.py` |
+| A-03 | Retur înainte de predare | 400, tranziție nepermisă | verificat live |
+| A-04 | Login cu parolă greșită și scurtă | 401 (nu 422) | `test_security_and_login.py` |
+| A-05 | CSP strict pe API, relaxat doar pe `/docs` | antet corect pe fiecare cale | `test_security_and_login.py` |
+| A-06 | Responsabil al altui laborator modifică o resursă | 403 | `test_lab_isolation_...` |
+| A-07 | Responsabil al altui laborator scrie/citește în jurnalul tehnic | 403, lista conține doar sălile lui | `test_lab_isolation_...` |
+| A-08 | Profesor sau responsabil străin citește rezervarea unui student | 403 | `test_lab_isolation_...` |
+| A-09 | Resursă cu nume gol sau `imagine_url` de tip `javascript:` | 422 | `test_resource_payload_validation` |
+| A-10 | Administratorul creează o sală cu responsabil ales din listă | 201; cu el însuși ca responsabil 400 | `test_room_responsibles_...` |
+| A-11 | Expirarea sesiunii în timpul folosirii aplicației | redirect la `/login` | manual |
+| A-12 | Acces direct prin URL la pagini nepermise rolului (`/admin`, `/lab`) | redirect la `/dashboard` | manual |
+
 ## 7. Regresie
-Se rulează la fiecare PR: `pytest` din `backend/` (44 de teste) și `npx tsc --noEmit` plus `vite build` din `frontend/`. După modificări ale rezervărilor se repetă F-02 – F-09.
+Se rulează la fiecare PR: `pytest` din `backend/` (65 de teste) și `npx tsc --noEmit` plus `vite build` din `frontend/`. După modificări ale rezervărilor se repetă F-02 – F-09.
 
 ## Rulare automată existentă
 `backend/tests/test_resources_and_reservations.py` acoperă F-02, F-03, F-05, F-07, F-08, S-02, S-03, S-05.

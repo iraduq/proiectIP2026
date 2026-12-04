@@ -18,13 +18,17 @@ const INITIAL_ROOM_FORM: RoomFormState = {
   etaj: "1",
   capacitate: "24",
   descriere: "",
+  responsabil_id: "",
 }
 
-export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
+export function useRoomsCatalog(restrictedEdit = false, canManageStructure = false) {
   const [rooms, setRooms] = useState<Room[]>([])
   const [departments, setDepartments] = useState<Department[]>([])
   const [faculties, setFaculties] = useState<Faculty[]>([])
   const [resources, setResources] = useState<Resource[]>([])
+  const [responsibles, setResponsibles] = useState<
+    { id_utilizator: number; nume: string; email: string; rol: string | null }[]
+  >([])
   const [isLoading, setIsLoading] = useState(true)
 
   const [search, setSearch] = useState("")
@@ -46,13 +50,14 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
         fetchAll((page) => academicApi.getFaculties(page)),
         fetchAll((page) => resourcesApi.getResources(page)),
       ])
+      if (canManageStructure) setResponsibles(await academicApi.getRoomResponsibles())
       setDepartments(depts)
       setFaculties(facs)
       setResources(res)
     } catch {
       notify.error("Nu am putut încărca lista de resurse din laboratoare.")
     }
-  }, [])
+  }, [canManageStructure])
 
   const fetchRooms = useCallback(async () => {
     setIsLoading(true)
@@ -180,6 +185,7 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
       etaj: String(room.etaj ?? 1),
       capacitate: String(room.capacitate ?? 24),
       descriere: room.descriere || "",
+      responsabil_id: room.responsabil ? String(room.responsabil.id_utilizator) : "",
     })
     setIsModalOpen(true)
   }
@@ -205,6 +211,9 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
           capacitate: capNum,
           descriere: formData.descriere.trim() || null,
         })
+        if (formData.responsabil_id && Number(formData.responsabil_id) !== editingRoom.responsabil?.id_utilizator) {
+          await academicApi.assignRoomResponsible(editingRoom.id, Number(formData.responsabil_id))
+        }
       } else {
         await academicApi.createRoom({
           departament_id: Number(formData.departament_id),
@@ -214,7 +223,7 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
           etaj: etajNum,
           capacitate: capNum,
           descriere: formData.descriere.trim() || null,
-          responsabil_id: userId || 1,
+          responsabil_id: Number(formData.responsabil_id),
         })
       }
       setIsModalOpen(false)
@@ -249,6 +258,7 @@ export function useRoomsCatalog(userId?: number, restrictedEdit = false) {
     roomsCount: rooms.length,
     resourcesCount: resources.length,
     departments,
+    responsibles,
     isLoading,
     search,
     setSearch,

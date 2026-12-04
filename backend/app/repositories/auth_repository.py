@@ -61,5 +61,15 @@ class AuthRepository:
         await db.flush()
         return await self.get_by_id(db, user.id_utilizator)
 
+    async def list_by_role_names(self, db: AsyncSession, role_names: list[str]) -> list[User]:
+        stmt = (
+            select(User)
+            .join(Role, Role.id == User.rol_id)
+            .options(joinedload(User.role_rel))
+            .where(Role.name.in_(role_names), User.este_activ.is_(True))
+            .order_by(User.nume.asc())
+        )
+        return list((await db.execute(stmt)).unique().scalars().all())
+
 
 auth_repository = AuthRepository()

@@ -17,7 +17,7 @@ export function RoomsPage() {
     user?.rol === "ADMINISTRATOR" || Boolean(user?.permissions?.includes("structure:manage"))
   const restrictedEdit = !isAdmin && user?.rol === "RESPONSABIL_LABORATOR"
   const canEdit = isAdmin || restrictedEdit || Boolean(user?.permissions?.includes("rooms:write"))
-  const catalog = useRoomsCatalog(user?.id_utilizator, restrictedEdit)
+  const catalog = useRoomsCatalog(restrictedEdit, isAdmin)
 
   return (
     <AppLayout
@@ -106,6 +106,7 @@ export function RoomsPage() {
         isSubmitting={catalog.isSubmitting}
         restricted={restrictedEdit && catalog.editingRoom !== null}
         departments={catalog.departments}
+        responsibles={catalog.responsibles}
         onClose={() => catalog.setIsModalOpen(false)}
         onChange={catalog.setFormData}
         onSubmit={catalog.handleSubmit}

@@ -10,6 +10,7 @@ export interface RoomFormState {
   etaj: string
   capacitate: string
   descriere: string
+  responsabil_id: string
 }
 
 interface RoomFormModalProps {
@@ -20,6 +21,7 @@ interface RoomFormModalProps {
   isSubmitting: boolean
   restricted?: boolean
   departments: Department[]
+  responsibles: { id_utilizator: number; nume: string; rol: string | null }[]
   onClose: () => void
   onChange: (next: RoomFormState) => void
   onSubmit: (e: React.FormEvent) => void
@@ -33,6 +35,7 @@ export function RoomFormModal({
   isSubmitting,
   restricted = false,
   departments,
+  responsibles,
   onClose,
   onChange,
   onSubmit,
@@ -152,6 +155,30 @@ export function RoomFormModal({
               onChange={(e) => onChange({ ...formData, capacitate: e.target.value })}
             />
           </div>
+
+          {!restricted && (
+            <div className="space-y-1.5">
+              <label htmlFor="responsabil_id" className="text-xs font-semibold text-neutral-700">
+                Responsabil de laborator
+              </label>
+              <select
+                id="responsabil_id"
+                required
+                value={formData.responsabil_id}
+                onChange={(e) => onChange({ ...formData, responsabil_id: e.target.value })}
+                className="w-full h-9 rounded-md border border-neutral-200 bg-white px-3 text-sm"
+              >
+                <option value="" disabled>
+                  Alege responsabilul
+                </option>
+                {responsibles.map((r) => (
+                  <option key={r.id_utilizator} value={r.id_utilizator}>
+                    {r.nume} · {r.rol === "PROFESOR" ? "Profesor" : "Reprezentant laborator"}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label htmlFor="descriere" className="text-xs font-semibold text-neutral-700">
