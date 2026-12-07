@@ -190,6 +190,8 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
     },
   ]
 
+  let mockInstitutions: Record<string, unknown>[] = []
+
   await page.route((url) => url.pathname.startsWith("/api/"), async (route) => {
     const req = route.request()
     const url = new URL(req.url())
@@ -307,6 +309,41 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
       })
     }
 
+    const json = (status: number, body: unknown) =>
+      route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) })
+    const page_ = (items: unknown[]) => ({ items, total: items.length, skip: 0, limit: 100 })
+
+    if (path === "/api/institutions" && method === "GET") {
+      return json(200, page_(mockInstitutions))
+    }
+    if (path === "/api/institutions" && method === "POST") {
+      const created = { id: 1, is_active: true, ...req.postDataJSON() }
+      mockInstitutions = [created]
+      return json(201, created)
+    }
+    if (path.match(/^\/api\/institutions\/\d+$/) && method === "PATCH") {
+      mockInstitutions = [{ ...mockInstitutions[0], ...req.postDataJSON() }]
+      return json(200, mockInstitutions[0])
+    }
+    if (path.match(/^\/api\/institutions\/\d+$/) && method === "DELETE") {
+      mockInstitutions = []
+      return route.fulfill({ status: 204, body: "" })
+    }
+
+    if (path === "/api/rooms/my" && method === "GET") {
+      return json(200, page_(mockRooms))
+    }
+    if (path.match(/^\/api\/rooms\/\d+$/) && method === "PATCH") {
+      Object.assign(mockRooms[0], req.postDataJSON())
+      return json(200, mockRooms[0])
+    }
+
+    if (path.match(/^\/api\/resources\/\d+$/) && method === "PATCH") {
+      const target = mockResources.find((r) => r.id === Number(path.split("/")[3]))!
+      Object.assign(target, req.postDataJSON())
+      return json(200, target)
+    }
+
     if (path === "/api/rooms" && method === "GET") {
       return route.fulfill({
         status: 200,
@@ -340,10 +377,11 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          items: mockReservations,
-          total: mockReservations.length,
-          skip: 0,
-          limit: 50,
+          ...page_(
+            mockReservations.filter(
+              (r) => !url.searchParams.get("stare") || r.stare === url.searchParams.get("stare")
+            )
+          ),
         }),
       })
     }

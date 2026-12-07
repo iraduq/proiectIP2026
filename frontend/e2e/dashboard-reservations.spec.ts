@@ -2,35 +2,44 @@ import { test, expect } from "@playwright/test"
 import { setupMockApi, ROLE_USERS } from "./helpers/mockApi"
 
 test.describe("RAVI-106: Dashboard (/dashboard) și Gestiune rezervări (/reservations)", () => {
-  test("TF-12: Afisare KPI, rezervari reale si calendar preluare pe /dashboard", async ({
+  test("TF-12: Panoul de bord afiseaza salutul, rezervarile studentului si actiunea de rezervare", async ({
     page,
   }) => {
     await setupMockApi(page, { initialUser: ROLE_USERS.STUDENT, activeQuotaCount: 2 })
     await page.goto("/dashboard")
 
     await expect(page.getByRole("heading", { name: /Bună, Andrei!/i })).toBeVisible()
-    await expect(page.getByText(/Panou de bord personal/i)).toBeVisible()
-    await expect(page.getByRole("button", { name: /Rezervare nouă/i })).toBeVisible()
+    await expect(page.getByText(/Stație GPU NVIDIA RTX 4090/).first()).toBeVisible()
+    await expect(page.getByText(/Osciloscop Digital Keysight/).first()).toBeVisible()
+    await page.getByRole("button", { name: /Rezervare nouă/i }).click()
+    await expect(page).toHaveURL(/\/resources$/)
   })
 
-  test("TF-13: Retur fizic echipament, urmarire stare si anulare automata la defectiune (/reservations)", async ({
+  test("TF-13: Responsabilul consemneaza returul fizic cu stare Defect (/reservations)", async ({
     page,
   }) => {
     await setupMockApi(page, { initialUser: ROLE_USERS.RESPONSABIL_LABORATOR })
     await page.goto("/reservations")
+    await page.getByRole("button", { name: /Aprobare și gestiune cereri/ }).click()
 
-    await expect(
-      page.getByRole("heading", { name: "Gestiune rezervări echipamente" })
-    ).toBeVisible()
-    await expect(page.getByText(/Stație GPU NVIDIA RTX 4090/i).first()).toBeVisible()
+    await page.getByRole("button", { name: "Confirmă retur" }).click()
+    await page.getByRole("combobox").last().selectOption("DEFECTA")
+    await page.getByPlaceholder(/Consemnați starea la primire/).fill("Ventilator blocat")
+
+    const returned = page.waitForRequest((r) => r.url().includes("/api/reservations/101/return"))
+    await page.getByRole("button", { name: "Confirmă returul" }).click()
+    const query = new URL((await returned).url()).searchParams
+    expect(query.get("stare_echipament")).toBe("DEFECTA")
+    expect(query.get("observatii")).toBe("Ventilator blocat")
+    await expect(page.getByText("Finalizată / returnată")).toBeVisible()
   })
 
-  test("TU-02: Aliniere vizuala 1:1 cu designul Figma pe toate paginile si sertarele laterale", async ({
+  test("TU-02: Paginile publice pastreaza titlurile din design (alinierea vizuala cu Figma se verifica manual)", async ({
     page,
   }) => {
-    await setupMockApi(page, { initialUser: ROLE_USERS.STUDENT })
+    await setupMockApi(page, { initialUser: null })
     await page.goto("/welcome")
-    await expect(page.getByText("Bun venit")).toBeVisible()
+    await expect(page.getByRole("heading", { name: /Resursele potrivite/ })).toBeVisible()
 
     await page.goto("/register")
     await expect(page.getByRole("heading", { name: "Creează un cont" })).toBeVisible()
@@ -50,10 +59,20 @@ test.describe("RAVI-106: Dashboard (/dashboard) și Gestiune rezervări (/reserv
     page,
   }) => {
     await setupMockApi(page, { initialUser: ROLE_USERS.STUDENT })
-    for (const route of ["/welcome", "/dashboard", "/resources", "/reservations"]) {
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
+
+    const pages: [string, string | RegExp][] = [
+      ["/welcome", /Resursele potrivite/],
+      ["/dashboard", /Bună, Andrei!/],
+      ["/resources", "Catalog de resurse"],
+      ["/reservations", "Gestiune rezervări echipamente"],
+    ]
+    for (const [route, title] of pages) {
       await page.goto(route)
-      await expect(page.locator("body")).toBeVisible()
+      await expect(page.getByRole("heading", { name: title }).first(), route).toBeVisible()
     }
+    expect(errors).toEqual([])
   })
 
   test("TC-02: Adaptabilitate interfata (Responsive UI) pe rezolutii Desktop (1920x1080) si Laptop (1366x768)", async ({

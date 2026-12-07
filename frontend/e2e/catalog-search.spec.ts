@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test"
 import { setupMockApi, ROLE_USERS } from "./helpers/mockApi"
 
 test.describe("RAVI-104: Catalogul de 130+ resurse (/resources) și GlobalSearch", () => {
-  test("TF-07: Filtrare catalog 130+ resurse dupa clasa si dotari tehnice (/resources)", async ({
+  test("TF-07: Filtrare catalog de resurse dupa clasa si dotari tehnice (/resources)", async ({
     page,
   }) => {
     await setupMockApi(page, { initialUser: ROLE_USERS.STUDENT })
@@ -29,7 +29,7 @@ test.describe("RAVI-104: Catalogul de 130+ resurse (/resources) și GlobalSearch
     await expect(page.getByText("Echipamente și resurse")).toBeVisible()
   })
 
-  test("TPerf-01: Timp de incarcare si filtrare catalog cu 130+ echipamente (/resources)", async ({
+  test("TPerf-01: Timp de incarcare si filtrare catalog (date simulate) (/resources)", async ({
     page,
   }) => {
     await setupMockApi(page, { initialUser: ROLE_USERS.STUDENT })
@@ -70,7 +70,7 @@ test.describe("RAVI-104: Catalogul de 130+ resurse (/resources) și GlobalSearch
       page.getByText("Nicio resursă nu corespunde filtrelor selectate")
     ).toBeVisible()
 
-    await page.getByRole("button", { name: "Resetează filtrele" }).click()
+    await page.getByRole("button", { name: "Resetează filtrele", exact: true }).click()
     await expect(page.getByText(/resurse găsite/i)).toBeVisible()
   })
 })
