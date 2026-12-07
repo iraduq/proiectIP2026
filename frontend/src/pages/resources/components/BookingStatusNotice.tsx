@@ -32,7 +32,7 @@ export function BookingStatusNotice({
           <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
           <div className="text-xs">
             <p className="font-bold text-emerald-800">
-              Cotă disponibilă: {activeCount} rezervări active din max. {maxLimit}
+              Cotă disponibilă: {activeCount} {activeCount === 1 ? "rezervare activă" : "rezervări active"} din max. {maxLimit}
             </p>
             <p className="text-emerald-700 text-[11px] mt-0.5">
               Poți adăuga această rezervare fără a depăși limita simultană.

@@ -12,7 +12,6 @@ export function RegisterPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
-  const [rememberMe, setRememberMe] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const { register } = useAuth()
@@ -140,35 +139,19 @@ export function RegisterPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-0.5">
-                <label className="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-neutral-300 accent-neutral-900 cursor-pointer"
-                  />
-                  <span>Ține-mă minte</span>
-                </label>
-
-                <Link to="/login" className="text-xs font-semibold text-neutral-800 hover:underline">
-                  Ai uitat parola?
-                </Link>
-              </div>
-
               <Button
                 type="submit"
                 disabled={isLoading}
                 className="w-full h-10 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold rounded-lg"
               >
-                {isLoading ? "Se creează contul..." : "Autentifică-te"}
+                {isLoading ? "Se creează contul..." : "Creează contul"}
               </Button>
             </form>
 
             <div className="pt-4 border-t border-neutral-100 text-center text-xs text-neutral-400">
-              <span>Nu ai încă un cont? </span>
+              <span>Ai deja un cont? </span>
               <Link to="/login" className="font-bold text-neutral-800 hover:underline ml-1">
-                Creează un cont
+                Autentifică-te
               </Link>
             </div>
           </div>

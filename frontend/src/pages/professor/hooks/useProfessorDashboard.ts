@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from "react"
 import { reservationsApi } from "../../../api/reservations"
 import { resourcesApi } from "../../../api/resources"
-import type { DemoApprovalItem } from "../components/ProfessorApprovalModal"
-import { DEMO_PROFESSOR_ACTIVITIES } from "../components/ProfessorRequestsPanel"
-import { DEMO_APPROVALS, DEMO_CATALOG_ITEMS } from "../data/professorDashboardConstants"
+import { notify, apiErrorMessage } from "../../../utils/notify"
 import type { Reservation, Resource } from "../../../types"
 
 export function useProfessorDashboard(canApproveRequests: boolean, userId?: number) {
   const [resources, setResources] = useState<Resource[]>([])
+  const [resourcesTotal, setResourcesTotal] = useState(0)
   const [pendingRequests, setPendingRequests] = useState<Reservation[]>([])
   const [myReservations, setMyReservations] = useState<Reservation[]>([])
   const [selectedRequest, setSelectedRequest] = useState<Reservation | null>(null)
@@ -15,13 +14,12 @@ export function useProfessorDashboard(canApproveRequests: boolean, userId?: numb
   const [isActing, setIsActing] = useState(false)
   const [actionSuccess, setActionSuccess] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [demoApprovals, setDemoApprovals] = useState<DemoApprovalItem[]>(DEMO_APPROVALS)
-  const [selectedDemoRequest, setSelectedDemoRequest] = useState<DemoApprovalItem | null>(null)
 
   const loadDashboardData = useCallback(async () => {
     try {
-      const resData = await resourcesApi.getResources({ limit: 16 })
+      const resData = await resourcesApi.getResources({ limit: 3 })
       setResources(resData.items)
+      setResourcesTotal(resData.total)
 
       if (canApproveRequests) {
         const reqData = await reservationsApi.getReservations({
@@ -36,7 +34,9 @@ export function useProfessorDashboard(canApproveRequests: boolean, userId?: numb
         })
         setMyReservations(ownData.items)
       }
-    } catch {}
+    } catch (err) {
+      notify.error(apiErrorMessage(err, "Nu am putut încărca panoul. Reîncarcă pagina."))
+    }
   }, [canApproveRequests, userId])
 
   useEffect(() => {
@@ -80,36 +80,15 @@ export function useProfessorDashboard(canApproveRequests: boolean, userId?: numb
     }
   }
 
-  const handleApproveDemo = (id: number) => {
-    setDemoApprovals((prev) => prev.filter((item) => item.id !== id))
-    setSelectedDemoRequest(null)
-    setActionSuccess("Cererea studentului a fost aprobată de reprezentantul de laborator.")
-  }
-
-  const handleRejectDemo = (id: number) => {
-    if (!rejectionReason.trim()) {
-      setActionError("Motivul respingerii este obligatoriu.")
-      return
-    }
-    setDemoApprovals((prev) => prev.filter((item) => item.id !== id))
-    setSelectedDemoRequest(null)
-    setRejectionReason("")
-    setActionSuccess("Cererea studentului a fost respinsă.")
-  }
-
   return {
-    resourcesCount: resources.length || 16,
-    displayCatalog: resources.length >= 3 ? resources.slice(0, 3) : DEMO_CATALOG_ITEMS,
+    resourcesCount: resourcesTotal,
+    displayCatalog: resources.slice(0, 3),
     pendingRequests,
-    pendingCount: pendingRequests.length > 0 ? pendingRequests.length : demoApprovals.length,
+    pendingCount: pendingRequests.length,
     myReservations,
-    profActivitiesCount:
-      myReservations.length > 0 ? myReservations.length : DEMO_PROFESSOR_ACTIVITIES.length,
-    demoApprovals,
+    profActivitiesCount: myReservations.length,
     selectedRequest,
     setSelectedRequest,
-    selectedDemoRequest,
-    setSelectedDemoRequest,
     rejectionReason,
     setRejectionReason,
     isActing,
@@ -119,7 +98,5 @@ export function useProfessorDashboard(canApproveRequests: boolean, userId?: numb
     setActionError,
     handleApprove,
     handleReject,
-    handleApproveDemo,
-    handleRejectDemo,
   }
 }

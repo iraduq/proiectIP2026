@@ -10,7 +10,7 @@ from app.api.schemas.resources import (
 )
 from app.db.database import get_db
 from app.db.models import StareTehnica, User
-from app.dependencies.auth import get_current_user, require_permission
+from app.dependencies.auth import require_permission
 from app.services.resource_services import resource_service
 from app.utils.roles import PermissionCode
 

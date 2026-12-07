@@ -4,7 +4,7 @@ import { Button } from "../../../components/ui/button"
 import { Input } from "../../../components/ui/input"
 import { PaginationFooter } from "../../../components/common/PaginationFooter"
 import type { Resource, StareTehnica } from "../../../types"
-import { STARE_LABELS } from "../data/adminDemoData"
+import { STARE_LABELS } from "../data/adminData"
 import { INVENTORY_PAGE_SIZE } from "../hooks/useAdminInventory"
 
 interface InventorySectionProps {

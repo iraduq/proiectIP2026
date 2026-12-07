@@ -9,19 +9,19 @@ from app.api.schemas.resources import (
     ResourceResponse,
     ResourceUpdate,
 )
-from app.db.models import Resource, StareTehnica, User, UserRole
-from app.exceptions.academic_exceptions import RoomInactiveError
+from app.db.models import Resource, StareTehnica, User
+from app.exceptions.academic_exceptions import ResourceFieldsRestrictedError, RoomInactiveError
 from app.exceptions.exceptions import (
     AppException,
     CategoryNotFoundError,
     ResourceNotFoundError,
     RoomNotFoundError,
-    UnauthorizedAccessError,
 )
 from app.repositories.category_repository import CategoryRepository
 from app.repositories.resource_repository import ResourceRepository
 from app.repositories.room_repository import room_repository
-from app.utils.access import is_structure_admin, is_student
+from app.utils.access import ensure_room_custody, is_structure_admin, is_student
+from app.utils.structure_rules import RESOURCE_RESPONSIBLE_EDITABLE_FIELDS
 
 resource_repository = ResourceRepository()
 category_repository = CategoryRepository()
@@ -166,6 +166,14 @@ class ResourceService:
         res = await self.get_by_id(db, resource_id)
         changes = data.model_dump(exclude_unset=True)
 
+        if not is_structure_admin(actor):
+            ensure_room_custody(
+                actor, await room_repository.get_by_id(db, res.sala_id), "modificări asupra acestei resurse"
+            )
+            restricted = sorted(set(changes) - RESOURCE_RESPONSIBLE_EDITABLE_FIELDS)
+            if restricted:
+                raise ResourceFieldsRestrictedError(restricted)
+
         if "cod_inventar" in changes and changes["cod_inventar"]:
             new_code = changes["cod_inventar"].strip()
             existing = await resource_repository.get_by_cod_inventar(db, new_code)
@@ -187,6 +195,7 @@ class ResourceService:
             if not new_room:
                 raise RoomNotFoundError(changes["sala_id"])
             if new_room.id != res.sala_id:
+                ensure_room_custody(actor, new_room, "transferul într-o sală pe care nu o gestionează")
                 old_room = await room_repository.get_by_id(db, res.sala_id)
                 res.sala_id = new_room.id
                 from app.db.models import TechnicalHistory
@@ -263,7 +272,7 @@ class ResourceService:
         days_count: int = 5,
     ) -> ResourceAvailabilityResponse:
         res = await self.get_by_id(db, resource_id)
-        from datetime import datetime, date, time, timedelta, timezone
+        from datetime import datetime, time, timedelta, timezone
         from sqlalchemy import select
         from app.db.models import Reservation, StareRezervare
 

@@ -100,7 +100,8 @@ class UserCreate(BaseEmailSchema):
 
 
 class LoginSchema(BaseEmailSchema):
-    password: str = Field(..., min_length=8, max_length=64)
+    # Fără min_length: o parolă greșită (chiar scurtă) trebuie să primească 401, nu 422.
+    password: str = Field(..., min_length=1, max_length=64)
 
 
 class UserResponse(BaseModel):

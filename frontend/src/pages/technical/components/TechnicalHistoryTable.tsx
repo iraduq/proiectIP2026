@@ -1,6 +1,18 @@
 import { AlertTriangle, CheckCircle2, Clock, Wrench } from "lucide-react"
 import type { TechnicalHistory } from "../../../types"
 
+const STATE_LABELS: Record<string, string> = {
+  DISPONIBILA: "Disponibilă",
+  IN_MENTENANTA: "În mentenanță",
+  DEFECTA: "Defectă",
+}
+
+/** "INSPECTIE_TEHNICA" -> "Inspecție tehnică" (fără diacritice recunoscute, dar lizibil). */
+function humanize(type: string): string {
+  const text = type.toLowerCase().replace(/_/g, " ")
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 function InterventionBadge({ type }: { type: string }) {
   switch (type) {
     case "DEFECTIUNE":
@@ -31,7 +43,7 @@ function InterventionBadge({ type }: { type: string }) {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-800 border border-neutral-200">
           <Clock className="h-3 w-3" />
-          {type}
+          {humanize(type)}
         </span>
       )
   }
@@ -91,9 +103,9 @@ export function TechnicalHistoryTable({ items, isLoading }: TechnicalHistoryTabl
                   </td>
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                      <span className="text-neutral-500">{item.stare_anterioara}</span>
+                      <span className="text-neutral-500">{item.stare_anterioara ? STATE_LABELS[item.stare_anterioara] ?? item.stare_anterioara : "—"}</span>
                       <span className="text-neutral-400">→</span>
-                      <span className="font-bold text-neutral-900">{item.stare_noua}</span>
+                      <span className="font-bold text-neutral-900">{STATE_LABELS[item.stare_noua] ?? item.stare_noua}</span>
                     </div>
                   </td>
                   <td className="py-3.5 px-4">

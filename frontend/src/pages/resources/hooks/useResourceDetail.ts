@@ -8,34 +8,27 @@ import {
   toDisplayDateStr,
   toIsoDateStr,
 } from "../components/ResourceAvailabilityCalendar"
-import { getCatalogItemByIdOrCode } from "../../../data/catalogItems"
+import { DEFAULT_RESOURCE_IMAGE } from "../../../data/catalog/fromResource"
 import type { Reservation, Resource, StudentQuota } from "../../../types"
+import { notify } from "../../../utils/notify"
 
 export function useResourceDetail(resKey: string) {
   const navigate = useNavigate()
-  const catalogMatch = getCatalogItemByIdOrCode(resKey)
-  const fallback = {
-    id: catalogMatch.id,
-    nume: catalogMatch.name,
-    categorie_nume: catalogMatch.categoryTag,
-    stare_label: catalogMatch.statusBadge,
-    sala_cod: catalogMatch.roomLabel,
-    specializare: catalogMatch.specializare,
-    departament: catalogMatch.department,
-    cod_inventar: catalogMatch.code,
-    imagine_url: catalogMatch.imageUrl,
-    specs: catalogMatch.specs,
-  }
-
   const today = useMemo(() => {
     const d = new Date()
     d.setHours(0, 0, 0, 0)
     return d
   }, [])
 
-  const initialHour = useMemo(() => {
-    const h = new Date().getHours()
-    return h >= 8 && h <= 18 ? h : 9
+  // Prima oră liberă din viitor: ora următoare azi, sau 09:00 mâine dacă ziua de lucru s-a terminat.
+  const initialSlot = useMemo(() => {
+    const now = new Date()
+    const nextHour = now.getHours() + 1
+    if (nextHour >= 8 && nextHour <= 18) return { date: new Date(now), hour: nextHour }
+    if (nextHour < 8) return { date: new Date(now), hour: 9 }
+    const tomorrow = new Date(now)
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    return { date: tomorrow, hour: 9 }
   }, [])
 
   const [resource, setResource] = useState<Resource | null>(null)
@@ -50,8 +43,8 @@ export function useResourceDetail(resKey: string) {
   const [dayOffset, setDayOffset] = useState<number>(0)
   const days = useMemo(() => buildFiveDays(today, dayOffset), [today, dayOffset])
   const [bookingMode, setBookingMode] = useState<"HOURLY" | "MULTIDAY">("HOURLY")
-  const [selectedIsoDate, setSelectedIsoDate] = useState<string>(() => toIsoDateStr(new Date()))
-  const [selectedStartHour, setSelectedStartHour] = useState<number>(initialHour)
+  const [selectedIsoDate, setSelectedIsoDate] = useState<string>(() => toIsoDateStr(initialSlot.date))
+  const [selectedStartHour, setSelectedStartHour] = useState<number>(initialSlot.hour)
   const [durationHours, setDurationHours] = useState<number>(2)
   const [multiDaysCount, setMultiDaysCount] = useState<number>(2)
   const [multiEndHour, setMultiEndHour] = useState<number>(16)
@@ -65,7 +58,10 @@ export function useResourceDetail(resKey: string) {
     const loadResourceAndQuota = async (resId: number) => {
       try {
         const [resData, quotaData, bookingsData] = await Promise.all([
-          resourcesApi.getResource(resId).catch(() => null),
+          resourcesApi.getResource(resId).catch(() => {
+            setErrorMsg("Resursa nu a putut fi încărcată. Reîncarcă pagina sau revino la catalog.")
+            return null
+          }),
           reservationsApi.getMyQuota().catch(() => null),
           reservationsApi.getReservations({ resursa_id: resId, limit: 100 }).catch(() => null),
         ])
@@ -76,7 +72,9 @@ export function useResourceDetail(resKey: string) {
             bookingsData.items.filter((b) => b.stare === "APROBATA" || b.stare === "IN_ASTEPTARE")
           )
         }
-      } catch {}
+      } catch {
+        notify.error("Nu am putut încărca resursa sau rezervările ei. Reîncearcă.")
+      }
     }
     loadResourceAndQuota(Number(resKey))
   }, [resKey])
@@ -106,6 +104,11 @@ export function useResourceDetail(resKey: string) {
       const bEnd = new Date(b.data_sfarsit)
       return slotStart < bEnd && slotEnd > bStart
     })
+  }
+
+  const isSlotPast = (isoDate: string, hour: number): boolean => {
+    const [y, m, d] = isoDate.split("-").map(Number)
+    return new Date(y, (m || 1) - 1, d || 1, hour + 1, 0, 0, 0) <= new Date()
   }
 
   const isSlotSelected = (isoDate: string, hour: number): boolean => {
@@ -139,7 +142,7 @@ export function useResourceDetail(resKey: string) {
   }
 
   const handleSelectSlot = (isoDate: string, hour: number) => {
-    if (isSlotOccupied(isoDate, hour)) return
+    if (isSlotOccupied(isoDate, hour) || isSlotPast(isoDate, hour)) return
     setErrorMsg(null)
     setBookingSuccess(null)
 
@@ -185,8 +188,16 @@ export function useResourceDetail(resKey: string) {
     setErrorMsg(null)
     setBookingSuccess(null)
 
+    if (!resource) {
+      setErrorMsg("Resursa nu este încărcată, deci rezervarea nu poate fi trimisă.")
+      return
+    }
     if (endDateTime <= startDateTime) {
       setErrorMsg("Data și ora de sfârșit trebuie să fie ulterioare datei și orei de început.")
+      return
+    }
+    if (startDateTime < new Date()) {
+      setErrorMsg("Intervalul ales a început deja. Alege o oră din viitor din calendar.")
       return
     }
     if (hasSlotConflict) {
@@ -203,26 +214,19 @@ export function useResourceDetail(resKey: string) {
     setIsSubmitting(true)
     try {
       await reservationsApi.createReservation({
-        resursa_id: resource?.id || fallback.id,
+        resursa_id: resource.id,
         data_inceput: startDateTime.toISOString(),
         data_sfarsit: endDateTime.toISOString(),
         scop: purpose.trim() || "Activitate didactică / cercetare de laborator",
       })
       navigate("/reservations")
     } catch (err: unknown) {
-      const errorObj = err as { response?: { status?: number; data?: { detail?: string } } }
-      const status = errorObj.response?.status
+      const errorObj = err as { response?: { status?: number; data?: { detail?: string; code?: string } } }
       const detail = errorObj.response?.data?.detail || "Eroare la înregistrarea rezervării."
-      if (
-        status === 409 &&
-        (detail.includes("4") ||
-          detail.toLowerCase().includes("plafon") ||
-          detail.toLowerCase().includes("limit") ||
-          detail.toLowerCase().includes("simultan"))
-      ) {
+      if (errorObj.response?.data?.code === "reservation_limit_exceeded") {
         const refreshed = await reservationsApi.getMyQuota().catch(() => ({
           ...quota,
-          active_count: 4,
+          active_count: quota.max_limit,
           can_reserve: false,
         }))
         setQuota(refreshed)
@@ -237,14 +241,16 @@ export function useResourceDetail(resKey: string) {
 
   const firstDayCol = days[0]
   return {
-    displayTitle: resource?.nume || fallback.nume,
-    displayCategory: resource?.categorie_nume || fallback.categorie_nume,
-    displayRoom: resource?.sala_cod || fallback.sala_cod,
-    displayDept: resource?.departament_nume || fallback.departament,
-    displayCode: resource?.cod_inventar || fallback.cod_inventar,
-    displayImage: resource?.imagine_url || fallback.imagine_url,
-    specializare: fallback.specializare,
-    specs: fallback.specs,
+    displayTitle: resource?.nume ?? "Se încarcă...",
+    displayCategory: resource?.categorie_nume ?? "",
+    displayRoom: resource?.sala_cod ?? "—",
+    displayDept: resource?.departament_nume ?? "—",
+    displayCode: resource?.cod_inventar ?? "",
+    displayImage: resource?.imagine_url || DEFAULT_RESOURCE_IMAGE,
+    specializare: resource?.departament_nume ?? "—",
+    specs: resource?.specificatii
+      ? [{ label: "Specificații", value: resource.specificatii }]
+      : [],
     minIsoDate: toIsoDateStr(today),
     days,
     dayOffset,
@@ -281,6 +287,7 @@ export function useResourceDetail(resKey: string) {
     durationSummaryLabel,
     hasSlotConflict,
     isSlotOccupied,
+    isSlotPast,
     isSlotSelected,
     applyQuickHours,
     applyQuickDays,

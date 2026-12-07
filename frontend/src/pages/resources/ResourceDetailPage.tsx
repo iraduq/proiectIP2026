@@ -1,5 +1,6 @@
+import { useEffect } from "react"
 import { useParams } from "react-router-dom"
-import { AlertCircle, CheckCircle2 } from "lucide-react"
+import { CheckCircle2 } from "lucide-react"
 import { AppLayout } from "../../components/layout/AppLayout"
 import { useAuth } from "../../context/AuthContext"
 import { useResourceDetail } from "./hooks/useResourceDetail"
@@ -13,6 +14,12 @@ export function ResourceDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
   const detail = useResourceDetail(id || "1")
+
+  useEffect(() => {
+    if (detail.errorMsg) {
+      document.getElementById("booking-error")?.scrollIntoView({ behavior: "smooth", block: "center" })
+    }
+  }, [detail.errorMsg])
 
   return (
     <AppLayout breadcrumbs={["Spațiu de lucru", "Catalog resurse", detail.displayTitle]}>
@@ -43,21 +50,6 @@ export function ResourceDetailPage() {
           </div>
         )}
 
-        {detail.errorMsg && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
-              <span className="font-medium">{detail.errorMsg}</span>
-            </div>
-            <button
-              onClick={() => detail.setErrorMsg(null)}
-              className="font-bold text-rose-700"
-            >
-              ✕
-            </button>
-          </div>
-        )}
-
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <ResourceSpecsCard
             displayImage={detail.displayImage}
@@ -78,6 +70,7 @@ export function ResourceDetailPage() {
               onPrevDays={() => detail.setDayOffset((prev) => Math.max(0, prev - 5))}
               onNextDays={() => detail.setDayOffset((prev) => prev + 5)}
               isSlotOccupied={detail.isSlotOccupied}
+              isSlotPast={detail.isSlotPast}
               isSlotSelected={detail.isSlotSelected}
               onSelectSlot={detail.handleSelectSlot}
             />
@@ -93,34 +86,7 @@ export function ResourceDetailPage() {
               displayTitle={detail.displayTitle}
               displayRoom={detail.displayRoom}
               durationHours={detail.durationHours}
-              onDurationHoursChange={(h) => {
-                detail.setDurationHours(h)
-                detail.setErrorMsg(null)
-              }}
               multiDaysCount={detail.multiDaysCount}
-              onMultiDaysCountChange={(d) => {
-                detail.setMultiDaysCount(d)
-                detail.setErrorMsg(null)
-              }}
-              multiEndHour={detail.multiEndHour}
-              onMultiEndHourChange={(h) => {
-                detail.setMultiEndHour(h)
-                detail.setErrorMsg(null)
-              }}
-              selectedIsoDate={detail.selectedIsoDate}
-              minIsoDate={detail.minIsoDate}
-              onSelectedIsoDateChange={(iso) => {
-                detail.setSelectedIsoDate(iso)
-                detail.setErrorMsg(null)
-              }}
-              selectedStartHour={detail.selectedStartHour}
-              onSelectedStartHourChange={(h) => {
-                detail.setSelectedStartHour(h)
-                detail.setErrorMsg(null)
-              }}
-              startStr={detail.startStr}
-              endStr={detail.endStr}
-              endDisplayDate={detail.endDisplayDate}
               purpose={detail.purpose}
               onPurposeChange={detail.setPurpose}
               hasSlotConflict={detail.hasSlotConflict}
@@ -129,6 +95,7 @@ export function ResourceDetailPage() {
               isSubmitting={detail.isSubmitting}
               onQuickHours={detail.applyQuickHours}
               onQuickDays={detail.applyQuickDays}
+              errorMsg={detail.errorMsg}
               onSubmit={detail.handleContinueBooking}
             />
           </div>

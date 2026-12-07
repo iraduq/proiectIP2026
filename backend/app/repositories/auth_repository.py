@@ -1,7 +1,7 @@
 from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import joinedload
 from app.api.schemas.users import UserCreate
 from app.db.models import Faculty, Role, User, UserRole
 
@@ -60,6 +60,16 @@ class AuthRepository:
         db.add(user)
         await db.flush()
         return await self.get_by_id(db, user.id_utilizator)
+
+    async def list_by_role_names(self, db: AsyncSession, role_names: list[str]) -> list[User]:
+        stmt = (
+            select(User)
+            .join(Role, Role.id == User.rol_id)
+            .options(joinedload(User.role_rel))
+            .where(Role.name.in_(role_names), User.este_activ.is_(True))
+            .order_by(User.nume.asc())
+        )
+        return list((await db.execute(stmt)).unique().scalars().all())
 
 
 auth_repository = AuthRepository()

@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.utils.reservation_rules import ensure_not_expired, validate_interval
 from app.api.schemas.resources import (
     PaginatedResponse,
     ReservationCreate,
@@ -10,15 +11,12 @@ from app.api.schemas.resources import (
 )
 from app.db.models import (
     Reservation,
-    Resource,
     StareRezervare,
     StareTehnica,
     User,
     UserRole,
 )
 from app.exceptions.exceptions import (
-    DuplicateCategoryReservationError,
-    InvalidReservationIntervalError,
     ReservationConflictError,
     ReservationLimitExceededError,
     ReservationNotFoundError,
@@ -27,8 +25,6 @@ from app.exceptions.exceptions import (
     ResourceInMaintenanceError,
     ResourceNotFoundError,
     ResourceUnavailableError,
-    SpecializationAccessDeniedError,
-    StudentMatricolRequiredError,
     UnauthorizedAccessError,
 )
 from app.repositories.reservation_repository import ReservationRepository
@@ -69,6 +65,8 @@ class ReservationService:
             stare=r.stare,
             scop=r.scop,
             motiv_respingere=r.motiv_respingere,
+            preluat_la=r.preluat_la,
+            stare_predare=r.stare_predare,
             created_at=r.created_at,
             updated_at=r.updated_at,
         )
@@ -78,8 +76,13 @@ class ReservationService:
         if not res:
             raise ReservationNotFoundError(reservation_id)
 
-        if actor and is_student(actor) and res.utilizator_id != actor.id_utilizator:
-            raise UnauthorizedAccessError("Puteți vizualiza doar propriile rezervări.")
+        if actor and res.utilizator_id != actor.id_utilizator and not is_structure_admin(actor):
+            room = res.resource.room if res.resource else None
+            is_room_resp = room is not None and room.responsabil_id == actor.id_utilizator
+            if not is_room_resp:
+                raise UnauthorizedAccessError(
+                    "Puteți vizualiza doar propriile rezervări sau pe cele din laboratoarele pe care le gestionați."
+                )
 
         return res
 
@@ -107,8 +110,7 @@ class ReservationService:
         if resource.stare_tehnica == StareTehnica.IN_MENTENANTA:
             raise ResourceInMaintenanceError(resource.id)
 
-        if data.data_sfarsit <= data.data_inceput:
-            raise InvalidReservationIntervalError("Data de sfârșit trebuie să fie ulterioară datei de început.")
+        validate_interval(data.data_inceput, data.data_sfarsit)
 
         if is_student(actor):
             active_count = await reservation_repository.count_active_by_user(db, actor.id_utilizator)
@@ -192,11 +194,6 @@ class ReservationService:
             return self._to_response(reservation)
 
         is_owner = reservation.utilizator_id == actor.id_utilizator
-        is_staff = actor.role_rel.name in [
-            UserRole.ADMINISTRATOR.value,
-            UserRole.PROFESOR.value,
-            UserRole.RESPONSABIL_LABORATOR.value,
-        ]
 
         if new_state == StareRezervare.ANULATA:
             if not is_owner and not is_structure_admin(actor):
@@ -219,6 +216,7 @@ class ReservationService:
                 raise UnauthorizedAccessError("Doar responsabilul de laborator al sălii sau un administrator poate aproba rezervări.")
             if current_state != StareRezervare.IN_ASTEPTARE:
                 raise ReservationStateTransitionError(current_state.value, new_state.value)
+            ensure_not_expired(reservation.data_sfarsit)
 
         elif new_state == StareRezervare.RESPINSA:
             if is_structure_admin(actor):
@@ -264,6 +262,38 @@ class ReservationService:
         detailed = await reservation_repository.get_detailed(db, reservation.id)
         return self._to_response(detailed or reservation)
 
+    @staticmethod
+    def _ensure_custody_rights(actor: User, reservation: Reservation) -> None:
+        if is_structure_admin(actor):
+            return
+        room = reservation.resource.room if reservation.resource else None
+        is_room_resp = (
+            actor.role_rel.name == UserRole.RESPONSABIL_LABORATOR.value
+            and room is not None
+            and room.responsabil_id == actor.id_utilizator
+        )
+        if not is_room_resp:
+            raise UnauthorizedAccessError(
+                "Doar responsabilul de laborator al acestei săli sau un administrator poate efectua predarea/recepția."
+            )
+
+    async def hand_over(
+        self,
+        db: AsyncSession,
+        actor: User,
+        reservation_id: int,
+        stare_initiala: str = "FUNCTIONAL",
+    ) -> ReservationResponse:
+        reservation = await self.get_by_id(db, reservation_id)
+        self._ensure_custody_rights(actor, reservation)
+        if reservation.stare != StareRezervare.APROBATA or reservation.preluat_la is not None:
+            raise ReservationStateTransitionError(reservation.stare.value, "PRELUATA")
+        reservation.preluat_la = datetime.now(timezone.utc)
+        reservation.stare_predare = stare_initiala
+        await db.commit()
+        detailed = await reservation_repository.get_detailed(db, reservation.id)
+        return self._to_response(detailed or reservation)
+
     async def return_reservation(
         self,
         db: AsyncSession,
@@ -275,16 +305,8 @@ class ReservationService:
         reservation = await self.get_by_id(db, reservation_id)
         current_state = reservation.stare
 
-        is_admin = is_structure_admin(actor)
-        is_room_resp = (
-            actor.role_rel.name == UserRole.RESPONSABIL_LABORATOR.value
-            and reservation.resource
-            and reservation.resource.room
-            and reservation.resource.room.responsabil_id == actor.id_utilizator
-        )
-        if not is_admin and not is_room_resp:
-            raise UnauthorizedAccessError("Doar responsabilul de laborator al acestei săli sau un administrator poate efectua recepția returului.")
-        if current_state != StareRezervare.APROBATA:
+        self._ensure_custody_rights(actor, reservation)
+        if current_state != StareRezervare.APROBATA or reservation.preluat_la is None:
             raise ReservationStateTransitionError(current_state.value, StareRezervare.FINALIZATA.value)
 
         reservation.stare = StareRezervare.FINALIZATA

@@ -1,6 +1,7 @@
 from typing import Optional
 from app.db.models import User
 from app.exceptions.academic_exceptions import InactiveEntityAccessDeniedError
+from app.exceptions.exceptions import UnauthorizedAccessError
 from app.utils.roles import PermissionCode
 
 
@@ -28,3 +29,14 @@ def resolve_active_filter(actor: User, requested: Optional[bool], entity_label: 
     if requested is False:
         raise InactiveEntityAccessDeniedError(entity_label)
     return True
+
+
+def ensure_room_custody(actor: User, room, action: str = "această acțiune") -> None:
+    """Permite acțiunea doar administratorului sau responsabilului sălii respective."""
+    if is_structure_admin(actor):
+        return
+    if room is not None and room.responsabil_id == actor.id_utilizator:
+        return
+    raise UnauthorizedAccessError(
+        f"Doar responsabilul de laborator al sălii sau un administrator poate efectua {action}."
+    )

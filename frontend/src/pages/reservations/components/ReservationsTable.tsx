@@ -114,7 +114,7 @@ export function ReservationsTable({
                     <div className="font-bold text-neutral-900">{r.resursa_nume}</div>
                     <div className="flex items-center gap-2 mt-0.5 text-[11px] text-neutral-500 font-mono">
                       <span>{r.resursa_cod}</span>
-                      {r.sala_nume && <span>• Sala {r.sala_nume}</span>}
+                      {r.sala_nume && <span>• {r.sala_nume}</span>}
                     </div>
                   </td>
                   <td className="py-3.5 px-4">

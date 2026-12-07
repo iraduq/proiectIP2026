@@ -86,7 +86,18 @@ export function ResourcesPage() {
           </select>
         </div>
 
-        {catalog.paginatedItems.length === 0 ? (
+        {catalog.isLoading ? (
+          <Card className="rounded-2xl border-neutral-200 bg-white p-10 text-center text-xs text-neutral-400 shadow-none">
+            Se încarcă resursele...
+          </Card>
+        ) : catalog.loadError ? (
+          <Card className="rounded-2xl border-rose-200 bg-rose-50/60 p-10 text-center space-y-3 shadow-none">
+            <div className="text-sm font-bold text-rose-800">{catalog.loadError}</div>
+            <Button variant="outline" size="sm" onClick={catalog.reload} className="rounded-xl text-xs font-semibold">
+              Reîncearcă
+            </Button>
+          </Card>
+        ) : catalog.paginatedItems.length === 0 ? (
           <Card className="rounded-2xl border-neutral-200 bg-white p-10 text-center space-y-3 shadow-none">
             <div className="text-sm font-bold text-neutral-900">
               Nicio resursă nu corespunde filtrelor selectate

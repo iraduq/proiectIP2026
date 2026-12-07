@@ -3,6 +3,7 @@ import type { FormEvent } from "react"
 import { academicApi } from "../../../api/academic"
 import type { AcademicTab } from "../components/AcademicFilterBar"
 import type { Department, Faculty, Institution } from "../../../types"
+import { notify } from "../../../utils/notify"
 
 /** Incarcarea si filtrarea listelor (institutii, facultati, departamente). */
 export function useAcademicData() {
@@ -23,7 +24,9 @@ export function useAcademicData() {
       ])
       setInstitutions(iRes.items)
       setFaculties(fRes.items)
-    } catch {}
+    } catch {
+      notify.error("Nu am putut încărca instituțiile și facultățile.")
+    }
   }
 
   useEffect(() => {

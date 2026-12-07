@@ -849,7 +849,6 @@ async def seed_resources_and_reservations(db: AsyncSession) -> None:
     student5 = users_map.get("student5@univ.ro")
     student6 = users_map.get("student6@univ.ro")
     prof1 = users_map.get("prof1@univ.ro")
-    prof2 = users_map.get("prof2@univ.ro")
     lab1 = users_map.get("lab1@univ.ro")
     lab2 = users_map.get("lab2@univ.ro")
 

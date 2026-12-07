@@ -9,6 +9,7 @@ interface DashboardSidebarWidgetsProps {
   roleLabel: string
   activeCount: number
   maxQuota: number
+  hasQuota: boolean
   quotaPercent: number
   totalCatalogCount: number
   onNavigateResources: () => void
@@ -22,6 +23,7 @@ export function DashboardSidebarWidgets({
   roleLabel,
   activeCount,
   maxQuota,
+  hasQuota,
   quotaPercent,
   totalCatalogCount,
   onNavigateResources,
@@ -46,6 +48,7 @@ export function DashboardSidebarWidgets({
           </div>
         </div>
 
+        {hasQuota && (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="text-neutral-600 font-medium">Cotă activă în interval</span>
@@ -63,6 +66,7 @@ export function DashboardSidebarWidgets({
             Maximum 4 resurse pot fi rezervate simultan în același interval orar.
           </p>
         </div>
+        )}
       </Card>
 
       <Card className="rounded-2xl border-neutral-200 bg-white p-5 shadow-none space-y-3">

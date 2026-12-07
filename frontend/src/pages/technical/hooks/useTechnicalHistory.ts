@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react"
 import { resourcesApi } from "../../../api/resources"
 import { technicalHistoryApi } from "../../../api/technicalHistory"
 import type { Resource, StareTehnica, TechnicalHistory } from "../../../types"
+import { notify, apiErrorMessage } from "../../../utils/notify"
 
 export function useTechnicalHistory(canAccess: boolean, canCreate: boolean) {
   const [history, setHistory] = useState<TechnicalHistory[]>([])
@@ -28,7 +29,7 @@ export function useTechnicalHistory(canAccess: boolean, canCreate: boolean) {
       setResources(rRes.items)
       if (rRes.items.length > 0) setSelectedResourceId(rRes.items[0].id)
     } catch (err) {
-      console.error(err)
+      notify.error(apiErrorMessage(err, "Nu am putut încărca jurnalul tehnic."))
     } finally {
       setIsLoading(false)
     }
@@ -55,7 +56,7 @@ export function useTechnicalHistory(canAccess: boolean, canCreate: boolean) {
       setLogDesc("")
       loadData()
     } catch (err: any) {
-      alert(err.response?.data?.detail || "Eroare la adăugarea înregistrării.")
+      notify.error(err.response?.data?.detail || "Eroare la adăugarea înregistrării.")
     } finally {
       setIsSubmitting(false)
     }

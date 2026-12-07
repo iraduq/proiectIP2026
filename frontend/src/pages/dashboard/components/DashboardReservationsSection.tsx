@@ -3,6 +3,7 @@ import { AlertTriangle, Calendar, ChevronRight, Cpu, Layers } from "lucide-react
 import { Card } from "../../../components/ui/card"
 import { Badge } from "../../../components/ui/badge"
 import { Button } from "../../../components/ui/button"
+import type { CatalogCardItem } from "../../../data/catalog/types"
 
 export interface DashboardBookingRow {
   id: number
@@ -17,38 +18,12 @@ export interface DashboardBookingRow {
   imageUrl: string
 }
 
-const FEATURED_RESOURCES = [
-  {
-    id: 1,
-    name: "Workstation AI Deep Learning",
-    subtitle: "RTX 4090 · Lab 204",
-    tag: "Calculatoare",
-    imageUrl:
-      "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=600&q=80",
-  },
-  {
-    id: 2,
-    name: "Braț Robotic Niryo Ned 2",
-    subtitle: "6 axe · Lab 208",
-    tag: "Roboți",
-    imageUrl:
-      "https://images.unsplash.com/photo-1563206767-5b18f218e8de?auto=format&fit=crop&w=600&q=80",
-  },
-  {
-    id: 5,
-    name: "Imprimantă 3D Bambu X1",
-    subtitle: "Multi-filament · Lab Prototipare",
-    tag: "Prototipare",
-    imageUrl:
-      "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80",
-  },
-]
-
 interface DashboardReservationsSectionProps {
   inUseRows: DashboardBookingRow[]
   upcomingRows: DashboardBookingRow[]
   isLoading: boolean
   totalCatalogCount: number
+  featured: CatalogCardItem[]
   onNavigateReservations: () => void
   onSelectResource: (id: number) => void
 }
@@ -58,6 +33,7 @@ export function DashboardReservationsSection({
   upcomingRows,
   isLoading,
   totalCatalogCount,
+  featured,
   onNavigateReservations,
   onSelectResource,
 }: DashboardReservationsSectionProps) {
@@ -250,7 +226,10 @@ export function DashboardReservationsSection({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {FEATURED_RESOURCES.map((item) => (
+          {featured.length === 0 && (
+            <p className="text-xs text-neutral-500 sm:col-span-3">Nu există resurse în catalog momentan.</p>
+          )}
+          {featured.map((item) => (
             <div
               key={item.id}
               onClick={() => onSelectResource(item.id)}
@@ -268,13 +247,13 @@ export function DashboardReservationsSection({
                   <div className="text-xs font-bold text-neutral-900 line-clamp-1">
                     {item.name}
                   </div>
-                  <div className="text-[11px] text-neutral-500 mt-0.5">{item.subtitle}</div>
+                  <div className="text-[11px] text-neutral-500 mt-0.5">{item.specsAndRoom}</div>
                 </div>
                 <Badge
                   variant="outline"
                   className="rounded-full bg-neutral-100 border-neutral-200 text-neutral-700 text-[10px] font-semibold px-2 py-0.5"
                 >
-                  {item.tag}
+                  {item.categoryTag}
                 </Badge>
               </div>
             </div>

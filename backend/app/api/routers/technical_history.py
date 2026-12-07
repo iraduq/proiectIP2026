@@ -22,10 +22,10 @@ async def list_technical_history(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
-    _: User = Depends(require_permission(PermissionCode.TECHNICAL_HISTORY_READ)),
+    current_user: User = Depends(require_permission(PermissionCode.TECHNICAL_HISTORY_READ)),
 ) -> PaginatedResponse[TechnicalHistoryResponse]:
     return await technical_history_service.list_page(
-        db, resursa_id=resursa_id, utilizator_id=utilizator_id, skip=skip, limit=limit
+        db, current_user, resursa_id=resursa_id, utilizator_id=utilizator_id, skip=skip, limit=limit
     )
 
 
@@ -33,9 +33,9 @@ async def list_technical_history(
 async def get_technical_history(
     history_id: int,
     db: AsyncSession = Depends(get_db),
-    _: User = Depends(require_permission(PermissionCode.TECHNICAL_HISTORY_READ)),
+    current_user: User = Depends(require_permission(PermissionCode.TECHNICAL_HISTORY_READ)),
 ) -> TechnicalHistoryResponse:
-    item = await technical_history_service.get_by_id(db, history_id)
+    item = await technical_history_service.get_by_id(db, history_id, current_user)
     return technical_history_service._to_response(item)
 
 

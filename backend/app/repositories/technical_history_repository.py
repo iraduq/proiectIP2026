@@ -2,7 +2,7 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
-from app.db.models import TechnicalHistory, Resource, User
+from app.db.models import Resource, Room, TechnicalHistory
 from app.repositories.base_repository import BaseRepository
 
 
@@ -28,10 +28,19 @@ class TechnicalHistoryRepository(BaseRepository[TechnicalHistory]):
         db: AsyncSession,
         resursa_id: Optional[int] = None,
         utilizator_id: Optional[int] = None,
+        responsabil_id: Optional[int] = None,
         skip: int = 0,
         limit: int = 50,
     ) -> tuple[list[TechnicalHistory], int]:
         stmt = select(TechnicalHistory).options(*self.detail_options)
+
+        if responsabil_id is not None:
+            # doar intervențiile asupra resurselor din sălile gestionate de acest responsabil
+            stmt = (
+                stmt.join(Resource, Resource.id == TechnicalHistory.resursa_id)
+                .join(Room, Room.id == Resource.sala_id)
+                .where(Room.responsabil_id == responsabil_id)
+            )
 
         if resursa_id is not None:
             stmt = stmt.where(TechnicalHistory.resursa_id == resursa_id)

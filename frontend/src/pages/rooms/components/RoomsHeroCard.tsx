@@ -1,16 +1,16 @@
 import { Plus } from "lucide-react"
-import { ALL_CATALOG_ITEMS } from "../../../data/catalogItems"
 import { Badge } from "../../../components/ui/badge"
 import { Button } from "../../../components/ui/button"
 import { Card } from "../../../components/ui/card"
 
 interface RoomsHeroCardProps {
   roomsCount: number
-  canEdit: boolean
+  resourcesCount: number
+  canCreate: boolean
   onCreateClick: () => void
 }
 
-export function RoomsHeroCard({ roomsCount, canEdit, onCreateClick }: RoomsHeroCardProps) {
+export function RoomsHeroCard({ roomsCount, resourcesCount, canCreate, onCreateClick }: RoomsHeroCardProps) {
   const stats = [
     {
       label: "Laboratoare active",
@@ -24,7 +24,7 @@ export function RoomsHeroCard({ roomsCount, canEdit, onCreateClick }: RoomsHeroC
     },
     {
       label: "Echipamente găzduite",
-      value: `${ALL_CATALOG_ITEMS.length} resurse`,
+      value: `${resourcesCount} resurse`,
       hint: "Distribuite în sălile de laborator",
     },
     {
@@ -55,7 +55,7 @@ export function RoomsHeroCard({ roomsCount, canEdit, onCreateClick }: RoomsHeroC
             în fiecare sală.
           </p>
         </div>
-        {canEdit && (
+        {canCreate && (
           <Button
             onClick={onCreateClick}
             className="rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white h-9 px-4 text-xs font-semibold gap-1.5 shrink-0"

@@ -1,10 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 from app.api.schemas.users import (
-    BaseEmailSchema,
     LoginSchema,
     UserCreate,
-    UserFullResponse,
-    UserResponse,
 )
 
 

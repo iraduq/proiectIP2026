@@ -1,4 +1,4 @@
-import { RBAC_MATRIX } from "../data/adminDemoData"
+import { RBAC_MATRIX } from "../data/adminData"
 
 export function RbacMatrix() {
   return (

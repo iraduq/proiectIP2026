@@ -24,6 +24,16 @@ interface GroupBookingFormCardProps {
   onDurationDaysChange: (days: number) => void
 }
 
+/** Grupează resursele pe sală (ordonat după cod) ca lista lungă să fie ușor de parcurs. */
+function groupByRoom(resources: Resource[]): [string, Resource[]][] {
+  const map = new Map<string, Resource[]>()
+  for (const r of resources) {
+    const key = r.sala_cod || r.sala_nume || "Fără sală"
+    map.set(key, [...(map.get(key) ?? []), r])
+  }
+  return [...map.entries()].sort(([a], [b]) => a.localeCompare(b))
+}
+
 export function GroupBookingFormCard({
   resources,
   rooms,
@@ -63,10 +73,14 @@ export function GroupBookingFormCard({
             onChange={(e) => onResourceChange(Number(e.target.value))}
             className="w-full h-10 rounded-xl border border-neutral-200 bg-white px-3 text-xs focus:outline-none focus:ring-1 focus:ring-black"
           >
-            {resources.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.nume} ({r.cod_inventar})
-              </option>
+            {groupByRoom(resources).map(([room, items]) => (
+              <optgroup key={room} label={room}>
+                {items.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.nume} ({r.cod_inventar})
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>

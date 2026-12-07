@@ -10,6 +10,8 @@ import { resourcesApi } from "../../api/resources"
 import { academicApi } from "../../api/academic"
 import { reservationsApi } from "../../api/reservations"
 import type { Resource, Room } from "../../types"
+import { notify, apiErrorMessage } from "../../utils/notify"
+import { fetchAll } from "../../utils/fetchAll"
 
 export function GroupBookingPage() {
   const navigate = useNavigate()
@@ -31,16 +33,17 @@ export function GroupBookingPage() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [resPage, roomsPage] = await Promise.all([
-          resourcesApi.getResources({ limit: 200 }),
-          academicApi.getRooms({ limit: 100 }),
+        const [allResources, allRooms] = await Promise.all([
+          fetchAll((page) => resourcesApi.getResources(page)),
+          fetchAll((page) => academicApi.getRooms(page)),
         ])
-        setResources(resPage.items)
-        setRooms(roomsPage.items)
-        if (resPage.items.length > 0) setSelectedResourceId(resPage.items[0].id)
-        if (roomsPage.items.length > 0) setSelectedRoomId(roomsPage.items[0].id)
+        const resources = allResources.filter((r) => r.is_active)
+        setResources(resources)
+        setRooms(allRooms)
+        if (resources.length > 0) setSelectedResourceId(resources[0].id)
+        if (allRooms.length > 0) setSelectedRoomId(allRooms[0].id)
       } catch (e) {
-        console.error(e)
+        notify.error(apiErrorMessage(e, "Nu am putut încărca resursele și sălile."))
       }
     }
     loadData()

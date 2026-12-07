@@ -9,7 +9,6 @@ from app.db.models import User, UserRole
 from app.dependencies.auth import get_current_user
 from app.repositories.faculty_repository import faculty_repository
 from app.services.auth_services import auth_service
-from app.utils.roles import get_role_permissions
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 

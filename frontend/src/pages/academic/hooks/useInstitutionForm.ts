@@ -3,6 +3,7 @@ import type { FormEvent } from "react"
 import { academicApi } from "../../../api/academic"
 import type { Institution } from "../../../types"
 import type { ModalStatus } from "./useModalStatus"
+import { notify } from "../../../utils/notify"
 
 interface Options {
   status: ModalStatus
@@ -87,7 +88,7 @@ export function useInstitutionForm({ status, loadData, loadHierarchyData }: Opti
       loadData()
       loadHierarchyData()
     } catch (err: any) {
-      alert(err.response?.data?.detail || "Eroare la schimbarea stării.")
+      notify.error(err.response?.data?.detail || "Eroare la schimbarea stării.")
     }
   }
 
@@ -98,7 +99,7 @@ export function useInstitutionForm({ status, loadData, loadHierarchyData }: Opti
       loadData()
       loadHierarchyData()
     } catch (err: any) {
-      alert(err.response?.data?.detail || "Eroare la ștergere.")
+      notify.error(err.response?.data?.detail || "Eroare la ștergere.")
     }
   }
 

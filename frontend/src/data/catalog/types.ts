@@ -9,7 +9,7 @@ export interface CatalogCardItem {
   department: string
   specializare: string
   roomLabel: string
-  statusBadge: "Disponibil" | "Rezervat" | "În utilizare"
+  statusBadge: "Disponibil" | "Rezervat" | "În utilizare" | "Indisponibil"
   stareTehnica: StareTehnica
   returnTodayBadge?: string
   availabilityNote?: string

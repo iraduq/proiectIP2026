@@ -1,4 +1,5 @@
-import { Search, SlidersHorizontal, Layers, RotateCcw } from "lucide-react"
+import { useState } from "react"
+import { Search, SlidersHorizontal, ChevronDown, RotateCcw } from "lucide-react"
 import { Input } from "../../../components/ui/input"
 import { Card } from "../../../components/ui/card"
 
@@ -96,6 +97,25 @@ interface ResourceFilterBarProps {
   onResetFilters: () => void
 }
 
+const SELECT_CLASS =
+  "h-9 w-full rounded-xl border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-800 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="space-y-1 block">
+      <span className="text-[11px] font-semibold text-neutral-500">{label}</span>
+      {children}
+    </label>
+  )
+}
+
+const TECH_OPTIONS = [
+  { id: "toate", label: "Toate" },
+  { id: "DISPONIBILA", label: "Funcțională" },
+  { id: "IN_MENTENANTA", label: "În mentenanță" },
+  { id: "DEFECTA", label: "Defectă" },
+]
+
 export function ResourceFilterBar({
   filters,
   classCounts,
@@ -107,188 +127,163 @@ export function ResourceFilterBar({
   onFilterChange,
   onResetFilters,
 }: ResourceFilterBarProps) {
+  const [showAdvanced, setShowAdvanced] = useState(false)
+  const advancedActive =
+    [filters.deptFilter, filters.specFilter, filters.specKeywordFilter].filter(
+      (v) => v !== "toate"
+    ).length + (!isStudent && filters.techFilter !== "toate" ? 1 : 0)
+
   return (
     <Card className="rounded-2xl border-neutral-200 bg-white p-5 shadow-none space-y-4">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-xs font-bold text-neutral-800">
-            <Layers className="h-3.5 w-3.5 text-neutral-700" />
-            Clasă echipament (acces rapid)
-          </span>
-          {filters.typeFilter !== "toate" && (
-            <button
-              type="button"
-              onClick={() => onFilterChange("typeFilter", "toate")}
-              className="text-[11px] font-semibold text-neutral-500 hover:text-neutral-900"
-            >
-              Afișează toate clasele
-            </button>
-          )}
+      <div className="flex flex-col md:flex-row gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-neutral-400" />
+          <Input
+            id="catalog-search-input"
+            type="text"
+            placeholder="Caută după nume, cod inventar sau specificații (ex. RTX 4090, LiDAR)"
+            value={filters.search}
+            onChange={(e) => onFilterChange("search", e.target.value)}
+            className="pl-9 h-9 rounded-xl border-neutral-200 bg-neutral-50/40 text-xs"
+          />
         </div>
+        <select
+          aria-label="Disponibilitate"
+          value={filters.statusFilter}
+          onChange={(e) => onFilterChange("statusFilter", e.target.value)}
+          className={`${SELECT_CLASS} md:w-44`}
+        >
+          <option value="toate">Orice disponibilitate</option>
+          <option value="Disponibil">Disponibil acum</option>
+          <option value="Indisponibil">Indisponibil (mentenanță / defect)</option>
+        </select>
+        <select
+          aria-label="Laborator"
+          value={filters.roomFilter}
+          onChange={(e) => onFilterChange("roomFilter", e.target.value)}
+          className={`${SELECT_CLASS} md:w-44`}
+        >
+          <option value="toate">Toate laboratoarele</option>
+          {roomsList.map((rm) => (
+            <option key={rm} value={rm}>
+              {rm}
+            </option>
+          ))}
+        </select>
+      </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {CLASS_TABS.map((tab) => {
-            const active = filters.typeFilter === tab.id
-            const count = classCounts[tab.id] || 0
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => onFilterChange("typeFilter", tab.id)}
-                className={`h-8 px-3 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                  active
-                    ? "bg-neutral-950 text-white shadow-xs"
-                    : "bg-neutral-100/80 hover:bg-neutral-200/70 text-neutral-700 border border-neutral-200/70"
+      <div className="flex flex-wrap gap-1.5">
+        {CLASS_TABS.map((tab) => {
+          const active = filters.typeFilter === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onFilterChange("typeFilter", tab.id)}
+              className={`h-8 px-3 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                active
+                  ? "bg-neutral-950 text-white"
+                  : "bg-neutral-100/80 hover:bg-neutral-200/70 text-neutral-700 border border-neutral-200/70"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`text-[10px] px-1.5 rounded-full ${
+                  active ? "bg-white/20 text-white" : "bg-white text-neutral-500"
                 }`}
               >
-                <span>{tab.label}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                    active ? "bg-white/20 text-white" : "bg-white text-neutral-500"
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
-            )
-          })}
-        </div>
+                {classCounts[tab.id] || 0}
+              </span>
+            </button>
+          )
+        })}
       </div>
 
-      <div className="relative pt-1">
-        <Search className="absolute left-3 top-3.5 h-4 w-4 text-neutral-400" />
-        <Input
-          id="catalog-search-input"
-          type="text"
-          placeholder="Caută după nume, cod inventar (ex. INV-USV-2026-001), specificații (ex. RTX 4090, ROS2, LiDAR), sală sau specializare..."
-          value={filters.search}
-          onChange={(e) => onFilterChange("search", e.target.value)}
-          className="pl-9 h-9 rounded-xl border-neutral-200 bg-neutral-50/40 text-xs"
-        />
-      </div>
-
-      <div className="space-y-2.5 pt-1 border-t border-neutral-100">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600">
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            Filtre detaliate {activeFiltersCount > 0 ? `(${activeFiltersCount} active)` : ""}
-          </span>
-
+      <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
+        <button
+          type="button"
+          onClick={() => setShowAdvanced((v) => !v)}
+          aria-expanded={showAdvanced}
+          className="flex items-center gap-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-950"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Filtre avansate{advancedActive > 0 ? ` (${advancedActive})` : ""}
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform ${showAdvanced ? "rotate-180" : ""}`}
+          />
+        </button>
+        {activeFiltersCount > 0 && (
           <button
             type="button"
             onClick={onResetFilters}
-            className="flex items-center gap-1 text-xs font-semibold text-neutral-700 hover:text-neutral-950 transition-colors"
+            className="flex items-center gap-1 text-xs font-semibold text-neutral-600 hover:text-neutral-950"
           >
             <RotateCcw className="h-3 w-3" />
-            Resetează toate filtrele
+            Resetează filtrele ({activeFiltersCount})
           </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
-          <select
-            value={filters.typeFilter}
-            onChange={(e) => onFilterChange("typeFilter", e.target.value)}
-            className="h-8 rounded-xl border border-neutral-200 bg-white px-2.5 text-[11px] font-semibold text-neutral-800 focus:outline-none focus:ring-1 focus:ring-neutral-900"
-          >
-            <option value="toate">Clasă: toate</option>
-            {CLASS_TABS.filter((t) => t.id !== "toate").map((t) => (
-              <option key={t.id} value={t.id}>
-                Clasă: {t.label}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filters.deptFilter}
-            onChange={(e) => onFilterChange("deptFilter", e.target.value)}
-            className="h-8 rounded-xl border border-neutral-200 bg-white px-2.5 text-[11px] font-semibold text-neutral-800 focus:outline-none focus:ring-1 focus:ring-neutral-900"
-          >
-            <option value="toate">Departament: toate</option>
-            {departmentsList.map((dept) => (
-              <option key={dept} value={dept}>
-                Departament: {dept}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filters.specFilter}
-            onChange={(e) => onFilterChange("specFilter", e.target.value)}
-            className="h-8 rounded-xl border border-neutral-200 bg-white px-2.5 text-[11px] font-semibold text-neutral-800 focus:outline-none focus:ring-1 focus:ring-neutral-900"
-          >
-            <option value="toate">Specializare: toate</option>
-            {specializationsList.map((sp) => (
-              <option key={sp} value={sp}>
-                Specializare: {sp}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filters.roomFilter}
-            onChange={(e) => onFilterChange("roomFilter", e.target.value)}
-            className="h-8 rounded-xl border border-neutral-200 bg-white px-2.5 text-[11px] font-semibold text-neutral-800 focus:outline-none focus:ring-1 focus:ring-neutral-900"
-          >
-            <option value="toate">Sală / lab: toate</option>
-            {roomsList.map((rm) => (
-              <option key={rm} value={rm}>
-                Sală: {rm}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={filters.statusFilter}
-            onChange={(e) => onFilterChange("statusFilter", e.target.value)}
-            className="h-8 rounded-xl border border-neutral-200 bg-white px-2.5 text-[11px] font-semibold text-neutral-800 focus:outline-none focus:ring-1 focus:ring-neutral-900"
-          >
-            <option value="toate">Disponibilitate: toate</option>
-            <option value="Disponibil">Disponibil acum</option>
-            <option value="Rezervat">Rezervat</option>
-            <option value="În utilizare">În utilizare</option>
-          </select>
-
-          <select
-            value={filters.specKeywordFilter}
-            onChange={(e) => onFilterChange("specKeywordFilter", e.target.value)}
-            className="h-8 rounded-xl border border-neutral-200 bg-white px-2.5 text-[11px] font-semibold text-neutral-800 focus:outline-none focus:ring-1 focus:ring-neutral-900"
-          >
-            {SPEC_KEYWORDS.map((kw) => (
-              <option key={kw.id} value={kw.id}>
-                {kw.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {!isStudent && (
-          <div className="flex items-center gap-2 pt-1">
-            <span className="text-[11px] text-neutral-500 font-medium">
-              Stare tehnică:
-            </span>
-            {["toate", "DISPONIBILA", "IN_MENTENANTA", "DEFECTA"].map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => onFilterChange("techFilter", st)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
-                  filters.techFilter === st
-                    ? "bg-neutral-900 text-white"
-                    : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-                }`}
-              >
-                {st === "toate"
-                  ? "Toate"
-                  : st === "DISPONIBILA"
-                    ? "Funcțională"
-                    : st === "IN_MENTENANTA"
-                      ? "În mentenanță"
-                      : "Defectă"}
-              </button>
-            ))}
-          </div>
         )}
       </div>
+
+      {showAdvanced && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <Field label="Departament">
+            <select
+              value={filters.deptFilter}
+              onChange={(e) => onFilterChange("deptFilter", e.target.value)}
+              className={SELECT_CLASS}
+            >
+              <option value="toate">Toate departamentele</option>
+              {departmentsList.map((dept) => (
+                <option key={dept} value={dept}>
+                  {dept}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Specializare">
+            <select
+              value={filters.specFilter}
+              onChange={(e) => onFilterChange("specFilter", e.target.value)}
+              className={SELECT_CLASS}
+            >
+              <option value="toate">Toate specializările</option>
+              {specializationsList.map((sp) => (
+                <option key={sp} value={sp}>
+                  {sp}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Dotare tehnică">
+            <select
+              value={filters.specKeywordFilter}
+              onChange={(e) => onFilterChange("specKeywordFilter", e.target.value)}
+              className={SELECT_CLASS}
+            >
+              {SPEC_KEYWORDS.map((kw) => (
+                <option key={kw.id} value={kw.id}>
+                  {kw.id === "toate" ? "Orice dotare" : kw.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {!isStudent && (
+            <Field label="Stare tehnică">
+              <select
+                value={filters.techFilter}
+                onChange={(e) => onFilterChange("techFilter", e.target.value)}
+                className={SELECT_CLASS}
+              >
+                {TECH_OPTIONS.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </div>
+      )}
     </Card>
   )
 }

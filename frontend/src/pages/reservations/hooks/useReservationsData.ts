@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react"
 import { reservationsApi } from "../../../api/reservations"
 import type { Reservation, StareRezervare, StudentQuota, User } from "../../../types"
+import { notify } from "../../../utils/notify"
 
 export function useReservationsData(user: User | null) {
   const [reservations, setReservations] = useState<Reservation[]>([])
@@ -74,7 +75,7 @@ export function useReservationsData(user: User | null) {
       loadData()
     } catch (err: unknown) {
       const errorObj = err as { response?: { data?: { detail?: string } } }
-      alert(errorObj.response?.data?.detail || "Eroare la anularea rezervării.")
+      notify.error(errorObj.response?.data?.detail || "Eroare la anularea rezervării.")
     }
   }
 
@@ -85,7 +86,7 @@ export function useReservationsData(user: User | null) {
       loadData()
     } catch (err: unknown) {
       const errorObj = err as { response?: { data?: { detail?: string } } }
-      alert(errorObj.response?.data?.detail || "Eroare la aprobarea rezervării.")
+      notify.error(errorObj.response?.data?.detail || "Eroare la aprobarea rezervării.")
     }
   }
 
@@ -107,7 +108,7 @@ export function useReservationsData(user: User | null) {
       loadData()
     } catch (err: unknown) {
       const errorObj = err as { response?: { data?: { detail?: string } } }
-      alert(errorObj.response?.data?.detail || "Eroare la respingerea rezervării.")
+      notify.error(errorObj.response?.data?.detail || "Eroare la respingerea rezervării.")
     } finally {
       setIsRejecting(false)
     }
@@ -131,7 +132,7 @@ export function useReservationsData(user: User | null) {
       loadData()
     } catch (err: unknown) {
       const errorObj = err as { response?: { data?: { detail?: string } } }
-      alert(errorObj.response?.data?.detail || "Eroare la finalizarea rezervării.")
+      notify.error(errorObj.response?.data?.detail || "Eroare la finalizarea rezervării.")
     } finally {
       setIsSubmittingReturn(false)
     }

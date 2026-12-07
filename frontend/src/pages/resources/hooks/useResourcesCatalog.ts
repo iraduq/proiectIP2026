@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { resourcesApi } from "../../../api/resources"
-import { ALL_CATALOG_ITEMS, type CatalogCardItem } from "../../../data/catalogItems"
+import type { CatalogCardItem } from "../../../data/catalogItems"
+import { resourceToCatalogItem } from "../../../data/catalog/fromResource"
 import {
   SPEC_KEYWORDS,
   type ResourceFilterValues,
 } from "../components/ResourceFilterBar"
+import { fetchAll } from "../../../utils/fetchAll"
 
 export const RESOURCES_PAGE_SIZE = 12
 
@@ -20,36 +22,25 @@ const INITIAL_FILTERS: ResourceFilterValues = {
 }
 
 export function useResourcesCatalog(isStudent: boolean) {
-  const [items, setItems] = useState<CatalogCardItem[]>(ALL_CATALOG_ITEMS)
+  const [items, setItems] = useState<CatalogCardItem[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [filters, setFilters] = useState<ResourceFilterValues>(INITIAL_FILTERS)
   const [sortBy, setSortBy] = useState("Disponibilitate")
   const [currentPage, setCurrentPage] = useState(1)
 
-  useEffect(() => {
-    resourcesApi
-      .getResources({ limit: 500 })
-      .then((res) => {
-        if (res.items && res.items.length > 0) {
-          setItems((prev) =>
-            prev.map((card, idx) => {
-              const matched =
-                res.items.find((dbItem) => dbItem.cod_inventar === card.code) ||
-                res.items[idx % res.items.length]
-              if (!matched) return card
-              return {
-                ...card,
-                id: matched.id,
-                stareTehnica:
-                  card.stareTehnica !== "DISPONIBILA"
-                    ? card.stareTehnica
-                    : matched.stare_tehnica,
-              }
-            })
-          )
-        }
-      })
-      .catch(() => {})
+  const loadResources = useCallback(() => {
+    setIsLoading(true)
+    setLoadError(null)
+    fetchAll((page) => resourcesApi.getResources(page))
+      .then((all) => setItems(all.filter((r) => r.is_active).map(resourceToCatalogItem)))
+      .catch(() => setLoadError("Nu s-a putut încărca catalogul de resurse."))
+      .finally(() => setIsLoading(false))
   }, [])
+
+  useEffect(() => {
+    loadResources()
+  }, [loadResources])
 
   const visibleBaseItems = useMemo(
     () => items.filter((item) => !(isStudent && item.stareTehnica !== "DISPONIBILA")),
@@ -156,6 +147,9 @@ export function useResourcesCatalog(isStudent: boolean) {
 
   return {
     filters,
+    isLoading,
+    loadError,
+    reload: loadResources,
     sortBy,
     setSortBy,
     safePage,

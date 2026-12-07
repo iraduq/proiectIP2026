@@ -3,6 +3,7 @@ import type { FormEvent } from "react"
 import { academicApi } from "../../../api/academic"
 import type { Department, Faculty } from "../../../types"
 import type { ModalStatus } from "./useModalStatus"
+import { notify } from "../../../utils/notify"
 
 interface Options {
   status: ModalStatus
@@ -84,7 +85,7 @@ export function useDepartmentForm({ status, faculties, loadData }: Options) {
       }
       loadData()
     } catch (err: any) {
-      alert(err.response?.data?.detail || "Eroare la schimbarea stării.")
+      notify.error(err.response?.data?.detail || "Eroare la schimbarea stării.")
     }
   }
 
@@ -94,7 +95,7 @@ export function useDepartmentForm({ status, faculties, loadData }: Options) {
       await academicApi.deleteDepartment(dept.id)
       loadData()
     } catch (err: any) {
-      alert(err.response?.data?.detail || "Eroare la ștergere.")
+      notify.error(err.response?.data?.detail || "Eroare la ștergere.")
     }
   }
 
