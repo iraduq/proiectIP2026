@@ -3,7 +3,6 @@ import { Card } from "../../../components/ui/card"
 import { Badge } from "../../../components/ui/badge"
 import { Button } from "../../../components/ui/button"
 import { Textarea } from "../../../components/ui/textarea"
-import { BookingIntervalControls } from "./BookingIntervalControls"
 import { BookingQuickDuration } from "./BookingQuickDuration"
 import { BookingStatusNotice } from "./BookingStatusNotice"
 
@@ -15,19 +14,7 @@ interface ResourceBookingFormCardProps {
   displayTitle: string
   displayRoom: string
   durationHours: number
-  onDurationHoursChange: (hours: number) => void
   multiDaysCount: number
-  onMultiDaysCountChange: (days: number) => void
-  multiEndHour: number
-  onMultiEndHourChange: (hour: number) => void
-  selectedIsoDate: string
-  minIsoDate: string
-  onSelectedIsoDateChange: (iso: string) => void
-  selectedStartHour: number
-  onSelectedStartHourChange: (hour: number) => void
-  startStr: string
-  endStr: string
-  endDisplayDate: string
   purpose: string
   onPurposeChange: (val: string) => void
   hasSlotConflict: boolean
@@ -36,6 +23,7 @@ interface ResourceBookingFormCardProps {
   isSubmitting: boolean
   onQuickHours: (hours: number) => void
   onQuickDays: (days: number) => void
+  errorMsg?: string | null
   onSubmit: (e: React.FormEvent) => void
 }
 
@@ -47,19 +35,7 @@ export function ResourceBookingFormCard({
   displayTitle,
   displayRoom,
   durationHours,
-  onDurationHoursChange,
   multiDaysCount,
-  onMultiDaysCountChange,
-  multiEndHour,
-  onMultiEndHourChange,
-  selectedIsoDate,
-  minIsoDate,
-  onSelectedIsoDateChange,
-  selectedStartHour,
-  onSelectedStartHourChange,
-  startStr,
-  endStr,
-  endDisplayDate,
   purpose,
   onPurposeChange,
   hasSlotConflict,
@@ -68,6 +44,7 @@ export function ResourceBookingFormCard({
   isSubmitting,
   onQuickHours,
   onQuickDays,
+  errorMsg,
   onSubmit,
 }: ResourceBookingFormCardProps) {
   return (
@@ -91,7 +68,7 @@ export function ResourceBookingFormCard({
                 : "text-neutral-600 hover:text-neutral-900"
             }`}
           >
-            Pe ore (1–8 ore)
+            Pe ore
           </button>
           <button
             type="button"
@@ -102,7 +79,7 @@ export function ResourceBookingFormCard({
                 : "text-neutral-600 hover:text-neutral-900"
             }`}
           >
-            Pe mai multe zile
+            Pe zile
           </button>
         </div>
       </div>
@@ -114,10 +91,11 @@ export function ResourceBookingFormCard({
             {durationSummaryLabel} · {displayTitle} · {displayRoom}
           </div>
         </div>
-        <Badge className="rounded-full bg-neutral-950 hover:bg-neutral-950 text-white text-[10px] font-semibold px-2.5 py-0.5 border-transparent">
-          Selectat
-        </Badge>
       </div>
+
+      <p className="text-[11px] text-neutral-500 -mt-2">
+        Alege ora de început din calendarul de mai sus, apoi durata.
+      </p>
 
       <BookingQuickDuration
         bookingMode={bookingMode}
@@ -128,24 +106,6 @@ export function ResourceBookingFormCard({
       />
 
       <form onSubmit={onSubmit} className="space-y-4">
-        <BookingIntervalControls
-          bookingMode={bookingMode}
-          durationHours={durationHours}
-          onDurationHoursChange={onDurationHoursChange}
-          multiDaysCount={multiDaysCount}
-          onMultiDaysCountChange={onMultiDaysCountChange}
-          multiEndHour={multiEndHour}
-          onMultiEndHourChange={onMultiEndHourChange}
-          selectedIsoDate={selectedIsoDate}
-          minIsoDate={minIsoDate}
-          onSelectedIsoDateChange={onSelectedIsoDateChange}
-          selectedStartHour={selectedStartHour}
-          onSelectedStartHourChange={onSelectedStartHourChange}
-          startStr={startStr}
-          endStr={endStr}
-          endDisplayDate={endDisplayDate}
-        />
-
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             <label className="text-xs font-bold text-neutral-800">Scop / proiect</label>
@@ -159,13 +119,12 @@ export function ResourceBookingFormCard({
           <Textarea
             rows={2}
             maxLength={200}
-            placeholder="Descrie pe scurt scopul rezervării (ex. proiect licență, antrenare model AI, măsurători laborator)..."
+            placeholder="Ex. proiect licență, măsurători laborator"
             value={purpose}
             onChange={(e) => onPurposeChange(e.target.value)}
             className="rounded-xl border-neutral-200 text-xs resize-none"
           />
-          <p className="text-[11px] text-neutral-400">Maxim 200 de caractere.</p>
-        </div>
+                  </div>
 
         <BookingStatusNotice
           hasSlotConflict={hasSlotConflict}
@@ -173,6 +132,16 @@ export function ResourceBookingFormCard({
           activeCount={activeCount}
           maxLimit={maxLimit}
         />
+
+        {errorMsg && (
+          <div
+            id="booking-error"
+            role="alert"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800"
+          >
+            {errorMsg}
+          </div>
+        )}
 
         <Button
           type="submit"
@@ -182,9 +151,6 @@ export function ResourceBookingFormCard({
           {isSubmitting ? "Se procesează..." : "Continuă cu rezervarea"}
         </Button>
 
-        <p className="text-center text-[11px] text-neutral-400">
-          După confirmare vei fi redirecționat automat către pagina Rezervările mele.
-        </p>
       </form>
     </Card>
   )

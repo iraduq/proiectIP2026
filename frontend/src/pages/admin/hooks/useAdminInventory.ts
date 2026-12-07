@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from "react"
 import { academicApi } from "../../../api/academic"
 import { categoriesApi } from "../../../api/categories"
+import { reservationsApi } from "../../../api/reservations"
 import { resourcesApi, type ResourcePayload } from "../../../api/resources"
+import { fetchAll } from "../../../utils/fetchAll"
+import { notify } from "../../../utils/notify"
 import type { Category, Resource, Room, StareTehnica } from "../../../types"
 
 export const INVENTORY_PAGE_SIZE = 5
@@ -10,6 +13,8 @@ export interface AdminCounts {
   total: number
   defecte: number
   mentenanta: number
+  pending: number
+  approved: number
 }
 
 export function useAdminInventory(enabled: boolean) {
@@ -23,7 +28,7 @@ export function useAdminInventory(enabled: boolean) {
   const [error, setError] = useState<string | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
   const [rooms, setRooms] = useState<Room[]>([])
-  const [counts, setCounts] = useState<AdminCounts>({ total: 0, defecte: 0, mentenanta: 0 })
+  const [counts, setCounts] = useState<AdminCounts>({ total: 0, defecte: 0, mentenanta: 0, pending: 0, approved: 0 })
 
   const load = useCallback(async () => {
     if (!enabled) return
@@ -48,14 +53,22 @@ export function useAdminInventory(enabled: boolean) {
   const loadCounts = useCallback(async () => {
     if (!enabled) return
     try {
-      const [all, bad, maint] = await Promise.all([
+      const [all, bad, maint, pending, approved] = await Promise.all([
         resourcesApi.getResources({ limit: 1 }),
         resourcesApi.getResources({ limit: 1, stare_tehnica: "DEFECTA" }),
         resourcesApi.getResources({ limit: 1, stare_tehnica: "IN_MENTENANTA" }),
+        reservationsApi.getReservations({ stare: "IN_ASTEPTARE", limit: 1 }),
+        reservationsApi.getReservations({ stare: "APROBATA", limit: 1 }),
       ])
-      setCounts({ total: all.total, defecte: bad.total, mentenanta: maint.total })
+      setCounts({
+        total: all.total,
+        defecte: bad.total,
+        mentenanta: maint.total,
+        pending: pending.total,
+        approved: approved.total,
+      })
     } catch {
-      /* statisticile raman la valorile anterioare */
+      notify.error("Nu am putut actualiza statisticile din inventar.")
     }
   }, [enabled])
 
@@ -63,13 +76,13 @@ export function useAdminInventory(enabled: boolean) {
     if (!enabled) return
     try {
       const [cats, rms] = await Promise.all([
-        categoriesApi.getCategories({ limit: 100 }),
-        academicApi.getRooms({ limit: 100 }),
+        fetchAll((page) => categoriesApi.getCategories(page)),
+        fetchAll((page) => academicApi.getRooms(page)),
       ])
-      setCategories(cats.items)
-      setRooms(rms.items)
+      setCategories(cats)
+      setRooms(rms)
     } catch {
-      /* selectoarele raman goale */
+      notify.error("Nu am putut încărca categoriile și sălile pentru formular.")
     }
   }, [enabled])
 

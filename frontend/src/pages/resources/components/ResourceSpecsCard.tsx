@@ -59,9 +59,9 @@ export function ResourceSpecsCard({
 
         <div className="space-y-2.5 text-xs pb-3.5 border-b border-neutral-100">
           {specs.map((sp) => (
-            <div key={sp.label} className="flex items-center justify-between">
-              <span className="text-neutral-500">{sp.label}</span>
-              <span className="font-bold text-neutral-900">{sp.value}</span>
+            <div key={sp.label} className="flex items-start justify-between gap-3">
+              <span className="text-neutral-500 shrink-0">{sp.label}</span>
+              <span className="font-semibold text-neutral-900 text-right leading-relaxed">{sp.value}</span>
             </div>
           ))}
         </div>

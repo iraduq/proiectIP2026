@@ -1,17 +1,14 @@
 from datetime import datetime
-from typing import Optional, Sequence
-from sqlalchemy import func, or_, select
+from typing import Optional
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 from app.db.models import (
-    Category,
     Department,
-    Faculty,
     Reservation,
     Resource,
     Room,
     StareRezervare,
-    User,
 )
 from app.repositories.base_repository import BaseRepository
 
