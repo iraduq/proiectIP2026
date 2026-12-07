@@ -144,18 +144,12 @@ export function ProfessorDashboardPage() {
             canApproveRequests={canApproveRequests}
             pendingCount={prof.pendingCount}
             pendingRequests={prof.pendingRequests}
-            demoApprovals={prof.demoApprovals}
             myReservations={prof.myReservations}
             profActivitiesCount={prof.profActivitiesCount}
             onExamineRequest={(req) => {
               prof.setActionError(null)
               prof.setRejectionReason("")
               prof.setSelectedRequest(req)
-            }}
-            onExamineDemoRequest={(item) => {
-              prof.setActionError(null)
-              prof.setRejectionReason("")
-              prof.setSelectedDemoRequest(item)
             }}
             onNavigateGroupBooking={() => navigate("/professor/group-booking")}
           />
@@ -165,16 +159,12 @@ export function ProfessorDashboardPage() {
       {canApproveRequests && (
         <ProfessorApprovalModal
           selectedRequest={prof.selectedRequest}
-          selectedDemoRequest={prof.selectedDemoRequest}
           rejectionReason={prof.rejectionReason}
           onRejectionReasonChange={prof.setRejectionReason}
           isActing={prof.isActing}
           onCloseRequest={() => prof.setSelectedRequest(null)}
-          onCloseDemoRequest={() => prof.setSelectedDemoRequest(null)}
           onApprove={prof.handleApprove}
           onReject={prof.handleReject}
-          onApproveDemo={prof.handleApproveDemo}
-          onRejectDemo={prof.handleRejectDemo}
         />
       )}
     </AppLayout>

@@ -64,6 +64,7 @@ export function DashboardPage() {
         <DashboardStatsGrid
           activeCount={dash.activeCount}
           maxQuota={dash.maxQuota}
+          hasQuota={dash.hasQuota}
           quotaPercent={dash.quotaPercent}
           upcomingCount={dash.upcomingRows.length}
           nextUpcomingText={dash.nextUpcomingText}
@@ -78,6 +79,7 @@ export function DashboardPage() {
             upcomingRows={dash.upcomingRows}
             isLoading={dash.isLoading}
             totalCatalogCount={dash.totalCatalogCount}
+            featured={dash.featured}
             onNavigateReservations={() => navigate("/reservations")}
             onSelectResource={(id) => navigate(`/resources/${id}`)}
           />
@@ -88,6 +90,7 @@ export function DashboardPage() {
             roleLabel={dash.roleLabel}
             activeCount={dash.activeCount}
             maxQuota={dash.maxQuota}
+            hasQuota={dash.hasQuota}
             quotaPercent={dash.quotaPercent}
             totalCatalogCount={dash.totalCatalogCount}
             onNavigateResources={() => navigate("/resources")}

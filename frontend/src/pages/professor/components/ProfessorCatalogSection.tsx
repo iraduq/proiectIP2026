@@ -18,9 +18,9 @@ export function ProfessorStatsCards({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div className="p-6 bg-white rounded-2xl border border-neutral-200 shadow-xs space-y-1">
-        <div className="text-xs text-neutral-500">Elemente din catalogul departamentului</div>
+        <div className="text-xs text-neutral-500">Resurse în catalog</div>
         <div className="text-3xl font-bold text-neutral-900">{resourcesCount}</div>
-        <div className="text-xs text-neutral-500 pt-0.5">unități active în laboratoare</div>
+        <div className="text-xs text-neutral-500 pt-0.5">resurse în laboratoarele facultății</div>
       </div>
 
       {canApproveRequests ? (
@@ -61,7 +61,7 @@ export function ProfessorCatalogColumn({
     <div className="lg:col-span-7 space-y-4">
       <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
         <div>
-          <h2 className="text-sm font-bold text-neutral-900">Catalogul departamentului</h2>
+          <h2 className="text-sm font-bold text-neutral-900">Catalog de resurse</h2>
           <p className="text-xs text-neutral-500">
             Acces la catalogul complet, dintr-un singur loc.
           </p>

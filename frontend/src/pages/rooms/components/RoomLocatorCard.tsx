@@ -1,5 +1,6 @@
 import {
   Edit2,
+  Trash2,
   MapPin,
   Users,
   Building2,
@@ -26,9 +27,12 @@ interface RoomLocatorCardProps {
   deptName: string
   facCode: string
   canEdit: boolean
+  canDelete?: boolean
+  restrictedEdit?: boolean
   isExpanded: boolean
   onToggleExpand: (roomId: number) => void
   onEdit: (room: Room) => void
+  onDelete?: (room: Room) => void
   onSelectEquipment: (resourceId: number) => void
   onBrowseResources: () => void
 }
@@ -41,9 +45,12 @@ export function RoomLocatorCard({
   deptName,
   facCode,
   canEdit,
+  canDelete = false,
+  restrictedEdit = false,
   isExpanded,
   onToggleExpand,
   onEdit,
+  onDelete,
   onSelectEquipment,
   onBrowseResources,
 }: RoomLocatorCardProps) {
@@ -58,9 +65,11 @@ export function RoomLocatorCard({
               <Badge className="rounded-lg bg-neutral-950 text-white text-xs font-bold px-2.5 py-0.5">
                 {meta.shortCode}
               </Badge>
-              <span className="font-mono text-[11px] font-semibold text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-md">
-                {room.cod}
-              </span>
+              {meta.shortCode !== room.cod && (
+                <span className="font-mono text-[11px] font-semibold text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-md">
+                  {room.cod}
+                </span>
+              )}
               <Badge
                 variant="outline"
                 className="rounded-full bg-emerald-50 border-emerald-200 text-emerald-800 text-[10px] font-semibold px-2.5 py-0.5 gap-1"
@@ -81,15 +90,28 @@ export function RoomLocatorCard({
           </div>
 
           {canEdit && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onEdit(room)}
-              className="h-8 px-2.5 rounded-lg border-neutral-200 text-xs text-neutral-700 shrink-0 gap-1"
-            >
-              <Edit2 className="h-3 w-3" />
-              Editează
-            </Button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onEdit(room)}
+                className="h-8 px-2.5 rounded-lg border-neutral-200 text-xs text-neutral-700 gap-1"
+              >
+                <Edit2 className="h-3 w-3" />
+                {restrictedEdit ? "Editare limitată" : "Editează"}
+              </Button>
+              {canDelete && onDelete && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onDelete(room)}
+                  className="h-8 px-2.5 rounded-lg border-red-200 text-xs text-red-600 hover:bg-red-50 gap-1"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  Șterge
+                </Button>
+              )}
+            </div>
           )}
         </div>
 

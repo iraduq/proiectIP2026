@@ -1,34 +1,14 @@
 import { Calendar } from "lucide-react"
 import { Button } from "../../../components/ui/button"
 import type { Reservation } from "../../../types"
-import type { DemoApprovalItem } from "./ProfessorApprovalModal"
-
-export const DEMO_PROFESSOR_ACTIVITIES = [
-  {
-    id: 201,
-    course: "Inteligență artificială și învățare profundă · Grupa 341C1",
-    resourceName: "Workstation AI Deep Learning RTX 4090 (Lab 204)",
-    timeRange: "Miercuri · 10:00–12:00",
-    room: "Lab 204",
-  },
-  {
-    id: 202,
-    course: "Sisteme încorporate și timp real · Grupa 332AC",
-    resourceName: "Kit NVIDIA Jetson Orin Nano + FPGA Zynq (Lab 210)",
-    timeRange: "Joi · 14:00–16:00",
-    room: "Lab 210",
-  },
-]
 
 interface ProfessorRequestsPanelProps {
   canApproveRequests: boolean
   pendingCount: number
   pendingRequests: Reservation[]
-  demoApprovals: DemoApprovalItem[]
   myReservations: Reservation[]
   profActivitiesCount: number
   onExamineRequest: (req: Reservation) => void
-  onExamineDemoRequest: (item: DemoApprovalItem) => void
   onNavigateGroupBooking: () => void
 }
 
@@ -36,11 +16,9 @@ export function ProfessorRequestsPanel({
   canApproveRequests,
   pendingCount,
   pendingRequests,
-  demoApprovals,
   myReservations,
   profActivitiesCount,
   onExamineRequest,
-  onExamineDemoRequest,
   onNavigateGroupBooking,
 }: ProfessorRequestsPanelProps) {
   return (
@@ -79,7 +57,7 @@ export function ProfessorRequestsPanel({
                             hour: "2-digit",
                             minute: "2-digit",
                           })}`
-                        : "26.10.2026 · 10:00–12:00"}
+                        : "—"}
                     </div>
                     <Button
                       size="sm"
@@ -91,27 +69,11 @@ export function ProfessorRequestsPanel({
                     </Button>
                   </div>
                 ))
-              : demoApprovals.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2 shadow-2xs"
-                  >
-                    <div className="text-xs font-bold text-neutral-900">{item.studentName}</div>
-                    <div className="text-xs text-neutral-800 font-semibold">
-                      {item.resourceName}
-                    </div>
-                    <div className="text-[11px] text-neutral-500 leading-snug">{item.scope}</div>
-                    <div className="text-[11px] text-neutral-500">{item.timeRange}</div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onExamineDemoRequest(item)}
-                      className="w-full h-8 text-xs bg-white text-neutral-900 hover:bg-neutral-50 border-neutral-200 font-medium rounded-lg mt-2"
-                    >
-                      Examinează cererea
-                    </Button>
-                  </div>
-                ))}
+              : (
+                  <p className="text-xs text-neutral-500 text-center py-6">
+                    Nu există cereri în așteptare pentru laboratoarele tale.
+                  </p>
+                )}
           </div>
         </>
       ) : (
@@ -121,7 +83,7 @@ export function ProfessorRequestsPanel({
               Activități didactice programate
             </h2>
             <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-800">
-              {profActivitiesCount} activități
+              {profActivitiesCount} {profActivitiesCount === 1 ? "activitate" : "activități"}
             </span>
           </div>
 
@@ -151,20 +113,11 @@ export function ProfessorRequestsPanel({
                     </div>
                   </div>
                 ))
-              : DEMO_PROFESSOR_ACTIVITIES.map((act) => (
-                  <div
-                    key={act.id}
-                    className="p-4 rounded-xl border border-neutral-200 bg-white space-y-1.5 shadow-2xs"
-                  >
-                    <div className="text-xs font-bold text-neutral-900">{act.course}</div>
-                    <div className="text-xs text-neutral-700 font-medium">
-                      {act.resourceName}
-                    </div>
-                    <div className="text-[11px] text-neutral-500">
-                      {act.timeRange} · {act.room}
-                    </div>
-                  </div>
-                ))}
+              : (
+                  <p className="text-xs text-neutral-500 text-center py-6">
+                    Nu ai rezervări programate. Alege o resursă din catalog sau programează un laborator.
+                  </p>
+                )}
 
             <Button
               variant="outline"

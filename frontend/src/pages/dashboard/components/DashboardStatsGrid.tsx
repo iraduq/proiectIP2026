@@ -4,6 +4,7 @@ import { Card } from "../../../components/ui/card"
 interface DashboardStatsGridProps {
   activeCount: number
   maxQuota: number
+  hasQuota: boolean
   quotaPercent: number
   upcomingCount: number
   nextUpcomingText: string
@@ -15,6 +16,7 @@ interface DashboardStatsGridProps {
 export function DashboardStatsGrid({
   activeCount,
   maxQuota,
+  hasQuota,
   quotaPercent,
   upcomingCount,
   nextUpcomingText,
@@ -31,14 +33,16 @@ export function DashboardStatsGrid({
         </div>
         <div className="text-3xl font-extrabold text-neutral-900">{activeCount}</div>
         <div className="text-[11px] text-neutral-400">
-          din cota maximă de {maxQuota} simultane
+          {hasQuota ? `din cota maximă de ${maxQuota} simultane` : "în așteptare sau aprobate"}
         </div>
-        <div className="w-full h-1.5 bg-neutral-100 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-neutral-950 rounded-full transition-all"
-            style={{ width: `${quotaPercent}%` }}
-          />
-        </div>
+        {hasQuota && (
+          <div className="w-full h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-neutral-950 rounded-full transition-all"
+              style={{ width: `${quotaPercent}%` }}
+            />
+          </div>
+        )}
       </Card>
 
       <Card className="rounded-2xl border-neutral-200 bg-white p-5 shadow-none space-y-2.5">
