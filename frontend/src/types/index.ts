@@ -210,3 +210,22 @@ export interface ResourceAvailability {
   stare_tehnica: StareTehnica
   zile: DayAvailability[]
 }
+
+export interface TopResourceUsage {
+  resursa_id: number
+  nume: string
+  cod_inventar: string
+  sala_cod: string
+  total_rezervari: number
+}
+
+export interface ReportsSummary {
+  scope: string
+  total_reservations: number
+  reservations_by_status: Record<string, number>
+  approval_rate_pct: number
+  total_resources: number
+  resources_by_state: Record<string, number>
+  total_technical_entries: number
+  top_resources: TopResourceUsage[]
+}

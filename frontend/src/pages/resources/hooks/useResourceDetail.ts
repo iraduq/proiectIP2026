@@ -33,6 +33,7 @@ export function useResourceDetail(resKey: string) {
 
   const [resource, setResource] = useState<Resource | null>(null)
   const [resourceBookings, setResourceBookings] = useState<Reservation[]>([])
+  const [occupiedSlotKeys, setOccupiedSlotKeys] = useState<Set<string>>(new Set())
   const [quota, setQuota] = useState<StudentQuota>({
     active_count: 0,
     max_limit: 4,
@@ -79,6 +80,29 @@ export function useResourceDetail(resKey: string) {
     loadResourceAndQuota(Number(resKey))
   }, [resKey])
 
+  // Încărcare disponibilitate globală a resursei (include rezervările tuturor utilizatorilor fără PII)
+  useEffect(() => {
+    const startIso = days[0]?.isoDate
+    if (!startIso) return
+    resourcesApi
+      .getAvailability(Number(resKey), { start_date: startIso, days_count: days.length })
+      .then((avail) => {
+        const nextSet = new Set<string>()
+        for (const day of avail?.zile ?? []) {
+          for (const slot of day.slots ?? []) {
+            if (slot.status === "OCUPAT" || slot.status === "MENTENANTA") {
+              const hourNum = Number(slot.ora.split(":")[0])
+              if (!Number.isNaN(hourNum)) nextSet.add(`${day.data}:${hourNum}`)
+            }
+          }
+        }
+        setOccupiedSlotKeys(nextSet)
+      })
+      .catch(() => {
+        setOccupiedSlotKeys(new Set())
+      })
+  }, [resKey, days])
+
   const startDateTime = useMemo(() => {
     const [y, m, d] = selectedIsoDate.split("-").map(Number)
     return new Date(y, (m || 1) - 1, d || 1, selectedStartHour, 0, 0, 0)
@@ -96,6 +120,7 @@ export function useResourceDetail(resKey: string) {
   }, [bookingMode, startDateTime, durationHours, multiDaysCount, multiEndHour])
 
   const isSlotOccupied = (isoDate: string, hour: number): boolean => {
+    if (occupiedSlotKeys.has(`${isoDate}:${hour}`)) return true
     const [y, m, d] = isoDate.split("-").map(Number)
     const slotStart = new Date(y, (m || 1) - 1, d || 1, hour, 0, 0, 0)
     const slotEnd = new Date(y, (m || 1) - 1, d || 1, hour + 1, 0, 0, 0)
@@ -125,8 +150,13 @@ export function useResourceDetail(resKey: string) {
       return startDateTime < bEnd && endDateTime > bStart
     })
     if (overlaps) return true
+    if (bookingMode === "HOURLY") {
+      for (let h = selectedStartHour; h < selectedStartHour + durationHours; h += 1) {
+        if (occupiedSlotKeys.has(`${selectedIsoDate}:${h}`)) return true
+      }
+    }
     return bookingMode === "HOURLY" && selectedStartHour + durationHours > 22
-  }, [resourceBookings, startDateTime, endDateTime, bookingMode, selectedStartHour, durationHours])
+  }, [resourceBookings, occupiedSlotKeys, startDateTime, endDateTime, bookingMode, selectedIsoDate, selectedStartHour, durationHours])
 
   const applyQuickHours = (hours: number) => {
     setBookingMode("HOURLY")

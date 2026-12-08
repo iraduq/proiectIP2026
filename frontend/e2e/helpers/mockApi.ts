@@ -151,7 +151,7 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
         ? new Date().toISOString()
         : new Date(Date.now() + 2 * 86400_000).toISOString(),
       data_sfarsit: options.slotConflictOnHour10
-        ? new Date(Date.now() + 14400_000).toISOString()
+        ? new Date(Date.now() + 36 * 3600_000).toISOString()
         : new Date(Date.now() + 2 * 86400_000 + 7200_000).toISOString(),
       scop: "Antrenare model viziune artificială licență",
       stare: "APROBATA",
@@ -464,6 +464,83 @@ export async function setupMockApi(page: Page, options: MockApiOptions = {}) {
         status: 201,
         contentType: "application/json",
         body: JSON.stringify(created),
+      })
+    }
+
+    if (path === "/api/auth/me" && method === "PATCH") {
+      if (!currentUser) {
+        return route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ detail: "Neautentificat" }),
+        })
+      }
+      const body = req.postDataJSON() || {}
+      currentUser = {
+        ...currentUser,
+        nume: `${body.first_name || ""} ${body.last_name || ""}`.trim() || currentUser.nume,
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(currentUser),
+      })
+    }
+
+    if (path === "/api/auth/change-password" && method === "POST") {
+      const body = req.postDataJSON() || {}
+      if (body.current_password !== "Password123!") {
+        return route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ detail: "Parola curentă este incorectă.", code: "invalid_current_password" }),
+        })
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ message: "Parola a fost actualizată cu succes." }),
+      })
+    }
+
+    if (path === "/api/reports/summary" && method === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          scope: currentUser?.rol === "ADMINISTRATOR" ? "global" : "student",
+          total_reservations: mockReservations.length,
+          reservations_by_status: {
+            IN_ASTEPTARE: 1,
+            APROBATA: 1,
+            FINALIZATA: 0,
+            RESPINSA: 0,
+            ANULATA: 0,
+          },
+          approval_rate_pct: 100.0,
+          total_resources: 2,
+          resources_by_state: { DISPONIBILA: 2, IN_MENTENANTA: 0, DEFECTA: 0 },
+          total_technical_entries: mockTechnicalHistory.length,
+          top_resources: [
+            {
+              resursa_id: 1,
+              nume: "Stație GPU NVIDIA RTX 4090 Deep Learning",
+              cod_inventar: "HPC-RTX-4090-01",
+              sala_cod: "C301",
+              total_rezervari: 1,
+            },
+          ],
+        }),
+      })
+    }
+
+    if (path === "/api/reports/reservations.csv" && method === "GET") {
+      const csv =
+        "\ufeffID,Resursă,Cod inventar,Sală,Solicitant,Email solicitant,Data început,Data sfârșit,Stare,Scop,Motiv respingere\n101,Stație GPU NVIDIA RTX 4090 Deep Learning,HPC-RTX-4090-01,C301,Andrei Popescu,student1@univ.ro,2026-12-10T10:00:00Z,2026-12-10T12:00:00Z,APROBATA,Test,\n"
+      return route.fulfill({
+        status: 200,
+        contentType: "text/csv; charset=utf-8",
+        body: csv,
       })
     }
 
