@@ -164,6 +164,18 @@ class UserUpdateSchema(BaseModel):
         return validate_romanian_name_rules(v, "Numele de familie")
 
 
+class PasswordChangeSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str = Field(..., min_length=1, max_length=64)
+    new_password: str = Field(..., min_length=8, max_length=64)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password_strength(cls, value: str) -> str:
+        return UserCreate.validate_password_strength(value)
+
+
 class AdminUserUpdateSchema(UserUpdateSchema):
     rol: Optional[UserRole] = None
     is_active: Optional[bool] = None

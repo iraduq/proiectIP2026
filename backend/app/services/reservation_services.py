@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from typing import Optional
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.utils.reservation_rules import ensure_not_expired, validate_interval
 from app.api.schemas.resources import (
@@ -11,6 +12,7 @@ from app.api.schemas.resources import (
 )
 from app.db.models import (
     Reservation,
+    Resource,
     StareRezervare,
     StareTehnica,
     User,
@@ -97,6 +99,12 @@ class ReservationService:
         )
 
     async def create(self, db: AsyncSession, actor: User, data: ReservationCreate) -> ReservationResponse:
+        # Blocare la nivel de rând pe resursă (PostgreSQL) pentru a preveni race condition la rezervări concurente.
+        if db.bind is not None and db.bind.dialect.name == "postgresql":
+            await db.execute(
+                select(Resource.id).where(Resource.id == data.resursa_id).with_for_update()
+            )
+
         resource = await resource_repository.get_detailed(db, data.resursa_id)
         if not resource:
             raise ResourceNotFoundError(data.resursa_id)

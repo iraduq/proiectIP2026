@@ -2,7 +2,13 @@ from fastapi import APIRouter, Depends, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.schemas.auth import Token
-from app.api.schemas.users import LoginSchema, UserCreate, UserResponse
+from app.api.schemas.users import (
+    LoginSchema,
+    PasswordChangeSchema,
+    UserCreate,
+    UserResponse,
+    UserUpdateSchema,
+)
 from app.config import settings
 from app.db.database import get_db
 from app.db.models import User, UserRole
@@ -113,6 +119,38 @@ async def get_me(
         permissions=permissions,
         created_at=current_user.created_at,
     )
+
+
+@router.patch(
+    "/me",
+    response_model=UserResponse,
+    responses={
+        400: {"description": "Date invalide."},
+        401: {"description": "Neautorizat sau parolă curentă incorectă."},
+    },
+)
+async def update_me(
+    payload: UserUpdateSchema,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> UserResponse:
+    return await auth_service.update_profile(db, current_user, payload)
+
+
+@router.post(
+    "/change-password",
+    status_code=status.HTTP_200_OK,
+    responses={
+        400: {"description": "Parolă nouă invalidă sau identică cu cea curentă."},
+        401: {"description": "Parolă curentă incorectă."},
+    },
+)
+async def change_password(
+    payload: PasswordChangeSchema,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict[str, str]:
+    return await auth_service.change_password(db, current_user, payload)
 
 
 @router.get("/faculties", response_model=list[dict])

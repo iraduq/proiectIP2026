@@ -989,6 +989,83 @@ async def seed_resources_and_reservations(db: AsyncSession) -> None:
     await db.commit()
 
 
+async def seed_production(
+    db: AsyncSession,
+    admin_email: Optional[str] = None,
+    admin_password: Optional[str] = None,
+    admin_name: Optional[str] = None,
+) -> bool:
+    """Inițializează baza de date pentru producție: doar roluri, permisiuni și (opțional) un administrator inițial, fără date de test."""
+    from app.config import settings
+    from app.utils.security import is_password_strong
+
+    await seed_roles_and_permissions(db)
+
+    admin_role = (
+        await db.execute(select(Role).where(Role.nume == UserRole.ADMINISTRATOR.value))
+    ).scalar_one_or_none()
+    if not admin_role:
+        return False
+
+    existing_admin = (
+        await db.execute(select(User.id_utilizator).where(User.rol_id == admin_role.id).limit(1))
+    ).scalar_one_or_none()
+    if existing_admin is not None:
+        return False
+
+    email = (admin_email or settings.initial_admin_email or "").strip().lower()
+    password = admin_password if admin_password is not None else settings.initial_admin_password
+    name = (admin_name or settings.initial_admin_name or "Administrator Sistem").strip()
+    if not email or not password:
+        return False
+    if not is_password_strong(password):
+        raise ValueError(
+            "Parola administratorului inițial trebuie să aibă minim 8 caractere, literă mare, literă mică, cifră și caracter special."
+        )
+
+    db.add(
+        User(
+            nume=name,
+            email=email,
+            parola_hash=get_password_hash(password),
+            rol_id=admin_role.id,
+            id_angajat=1,
+            este_activ=True,
+        )
+    )
+    await db.commit()
+    return True
+
+
+async def purge_demo_data(db: AsyncSession, preserve_admin_emails: Optional[set[str]] = None) -> dict[str, int]:
+    """Elimină toate datele de test/demo din baza de date, păstrând rolurile, permisiunile și (opțional) conturile reale de administrator."""
+    keep_emails = {e.strip().lower() for e in (preserve_admin_emails or set()) if e.strip()}
+    counts: dict[str, int] = {}
+
+    for label, model in [
+        ("technical_history", TechnicalHistory),
+        ("reservations", Reservation),
+        ("resources", Resource),
+        ("categories", Category),
+        ("rooms", Room),
+        ("departments", Department),
+        ("faculties", Faculty),
+        ("institutions", Institution),
+    ]:
+        res = await db.execute(delete(model))
+        counts[label] = res.rowcount or 0
+
+    user_del = delete(User)
+    if keep_emails:
+        user_del = user_del.where(~User.email.in_(keep_emails))
+    res_users = await db.execute(user_del)
+    counts["users"] = res_users.rowcount or 0
+
+    await db.commit()
+    await seed_roles_and_permissions(db)
+    return counts
+
+
 async def seed_base(db: AsyncSession) -> None:
     await seed_roles_and_permissions(db)
     await seed_users(db)
@@ -1001,10 +1078,47 @@ async def seed_all(db: AsyncSession) -> None:
 
 
 async def _run() -> None:
+    import argparse
     from app.db.database import AsyncSessionLocal
 
+    parser = argparse.ArgumentParser(description="Inițializare bază de date Research Resource Manager.")
+    parser.add_argument(
+        "--production",
+        action="store_true",
+        help="Inițializează doar rolurile, permisiunile și administratorul inițial (fără date de test).",
+    )
+    parser.add_argument(
+        "--purge-demo",
+        action="store_true",
+        help="Elimină datele de test/demo și pregătește baza de date pentru producție.",
+    )
+    parser.add_argument("--admin-email", default=None, help="Email cont administrator inițial.")
+    parser.add_argument("--admin-password", default=None, help="Parolă cont administrator inițial.")
+    parser.add_argument("--admin-name", default=None, help="Nume complet cont administrator inițial.")
+    args = parser.parse_args()
+
     async with AsyncSessionLocal() as session:
-        await seed_all(session)
+        if args.purge_demo:
+            preserve = {args.admin_email} if args.admin_email else set()
+            deleted = await purge_demo_data(session, preserve_admin_emails=preserve)
+            created = await seed_production(
+                session,
+                admin_email=args.admin_email,
+                admin_password=args.admin_password,
+                admin_name=args.admin_name,
+            )
+            print(f"Date demo eliminate: {deleted}. Admin inițial creat: {created}.")
+        elif args.production:
+            created = await seed_production(
+                session,
+                admin_email=args.admin_email,
+                admin_password=args.admin_password,
+                admin_name=args.admin_name,
+            )
+            print(f"Bază de date producție inițializată (roluri + permisiuni). Admin inițial creat: {created}.")
+        else:
+            await seed_all(session)
+            print("Datele de dezvoltare / demo au fost populate.")
 
 
 if __name__ == "__main__":

@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     algorithm: str = Field(default="HS256")
     access_token_expire_minutes: int = Field(default=60)
     environment: str = Field(default="development")
+    seed_demo_data: bool = Field(default=True)
+    initial_admin_email: str = Field(default="admin@univ.ro")
+    initial_admin_password: str = Field(default="")
+    initial_admin_name: str = Field(default="Administrator Sistem")
     cors_origins: list[str] = Field(default=["http://localhost:5173", "http://localhost:3000"])
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
