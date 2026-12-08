@@ -455,9 +455,45 @@ python -m app.db.seed
 
 ### Rulare Teste Automate
 
+#### 1. Teste Backend (Unitare, Integrare și Penetrare / Securitate – Pytest)
+
+Din directorul `backend` (cu mediul virtual activat):
+
 ```sh
-pytest
+pytest -v
 ```
+
+Suita `backend/tests/` acoperă:
+- **`test_health.py` & `test_auth.py`**: Health check (`/health`), înregistrare, autentificare JWT, profil `/api/auth/me` și verificare headere HTTP de bază.
+- **`test_academic.py`**: CRUD și validări de acces pentru instituții, facultăți, departamente și săli de cercetare.
+- **`test_resources_and_reservations.py`**: CRUD categorii și echipamente, transfer între laboratoare cu audit în jurnalul tehnic, disponibilitate pe ore (`/availability`), reguli de rezervare, aprobare și retur fizic.
+- **`test_pentest_zap_headers.py` (`RAVI-108`)**: Auditul headerelor HTTP de securitate (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Strict-Transport-Security`, `Content-Security-Policy`), suprimarea headerelor `Server` / `X-Powered-By`, protecția DoS la payload supradimensionat (`413`) și politica `CORSMiddleware`.
+- **`test_pentest_auth_injection.py` (`RAVI-109`)**: Fuzzing pe `/api/auth/login`, teste de penetrare împotriva SQL Injection pe autentificare și căutarea din catalog/săli, protecție XSS și confidențialitatea câmpului `parola_hash`.
+- **`test_pentest_rbac_idor.py` (`RAVI-110`)**: Teste de penetrare RBAC (`403 Forbidden` pentru roluri neautorizate pe jurnalul tehnic și structura academică), prevenirea atacurilor IDOR și Privilege Escalation pe `/api/reservations`, respingerea token-urilor JWT alterate (`401`) și tratarea globală a excepțiilor (`exception_handler.py`) fără scurgere de stack-trace.
+
+#### 2. Teste Automate End-to-End pentru UI (Frontend – Playwright)
+
+Din directorul `frontend`:
+
+```sh
+# Rulare completă headless în Google Chrome + generare raport HTML
+npm run test:e2e
+
+# Rulare cu interfața vizuală interactivă Playwright UI
+npm run test:e2e:ui
+
+# Deschiderea raportului HTML generat după rulare
+npm run test:e2e:report
+```
+
+Suita `frontend/e2e/` verifică fluxurile End-to-End pe interfața React:
+- **`auth-welcome.spec.ts` (`RAVI-103`)**: Pagina publică `/welcome`, autentificarea pe `/login` cu scurtăturile demo pe roluri, scenariul negativ cu parolă greșită, înregistrarea pe `/register` și protecția `ProtectedRoute`.
+- **`catalog-search.spec.ts` (`RAVI-104`)**: Filtrarea catalogului cu 130+ resurse (`/resources`) după clasă și specificații tehnice, paginarea, căutarea globală (`GlobalSearch`) și protecția XSS în căutare.
+- **`resource-detail-booking.spec.ts` (`RAVI-105`)**: Pagina `/resources/:id`, calendarul de disponibilitate pe ore, comutarea între rezervarea pe ore și multi-zi, crearea unei rezervări și afișarea `QuotaLimitModal` la atingerea plafonului de 4 rezervări active.
+- **`dashboard-reservations.spec.ts` (`RAVI-106`)**: Panoul personal `/dashboard` (KPI-uri, cotă și rezervări active) și gestiunea rezervărilor pe `/reservations`.
+- **`professor-technical.spec.ts` (`RAVI-107`)**: Panoul `/professor` (și redirecționarea `/professor/approvals`), rezervarea didactică de grupă (`/professor/group-booking`) și jurnalul tehnic (`/technical-history`) cu restricție RBAC pentru studenți.
+
+Raportul detaliat de evaluare a securității și testare de penetrare (OWASP ZAP) este disponibil în [`docs/raport_securitate_pentest_zap.md`](docs/raport_securitate_pentest_zap.md).
 
 ## API
 

@@ -1,3 +1,5 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.db.seed import seed_all
 import pytest
 from httpx import AsyncClient
 
@@ -61,8 +63,7 @@ async def test_login_success(client: AsyncClient):
         "last_name": "Ionescu",
         "email": "maria.ionescu@univ.ro",
         "password": "SecurePassword123!",
-        "rol": "PROFESOR",
-        "id_angajat": 9876,
+        "rol": "STUDENT",
     }
     await client.post("/api/auth/register", json=register_payload)
 
@@ -98,19 +99,12 @@ async def test_login_invalid_password(client: AsyncClient):
 
 
 @pytest.mark.asyncio
-async def test_get_me_authenticated(client: AsyncClient):
-    register_payload = {
-        "first_name": "Elena",
-        "last_name": "Radu",
-        "email": "elena.radu@univ.ro",
-        "password": "SecretPassword123!",
-        "rol": "ADMINISTRATOR",
-    }
-    await client.post("/api/auth/register", json=register_payload)
+async def test_get_me_authenticated(client: AsyncClient, db_session: AsyncSession):
+    await seed_all(db_session)
 
     login_response = await client.post(
         "/api/auth/login",
-        json={"email": "elena.radu@univ.ro", "password": "SecretPassword123!"},
+        json={"email": "admin1@univ.ro", "password": "Password123!"},
     )
     token = login_response.json()["access_token"]
 
@@ -120,7 +114,7 @@ async def test_get_me_authenticated(client: AsyncClient):
     )
     assert me_response.status_code == 200
     me_data = me_response.json()
-    assert me_data["email"] == "elena.radu@univ.ro"
+    assert me_data["email"] == "admin1@univ.ro"
     assert me_data["rol"] == "ADMINISTRATOR"
     assert "users:manage" in me_data["permissions"]
 

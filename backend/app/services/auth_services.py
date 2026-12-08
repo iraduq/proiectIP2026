@@ -14,6 +14,10 @@ from app.utils.security import create_access_token, get_password_hash, is_passwo
 
 class AuthService:
     async def register(self, db: AsyncSession, data: UserCreate) -> UserResponse:
+        # Rolul vine de la client: pe ruta publică se poate crea doar cont de student.
+        if data.rol != UserRole.STUDENT:
+            raise UnauthorizedAccessError("Înregistrarea publică permite doar conturi de student.")
+
         if not is_password_strong(data.password):
             raise PasswordValidationError()
 
