@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react"
 import {
-  Building2, Calendar, Cpu, DoorOpen, FlaskConical, LayoutDashboard, ShieldCheck, Wrench,
+  BarChart3, Building2, Calendar, Cpu, DoorOpen, FlaskConical, LayoutDashboard, ShieldCheck, UserCircle, Wrench,
 } from "lucide-react"
 import type { User } from "../../types"
 
@@ -27,6 +27,8 @@ export function getNavItems(user: User | null | undefined): NavItem[] {
       { label: "Rezervări și cereri", path: "/reservations", icon: Calendar },
       { label: "Jurnal tehnic", path: "/technical-history", icon: Wrench },
       { label: "Laboratoare și săli", path: "/rooms", icon: DoorOpen },
+      { label: "Rapoarte", path: "/reports", icon: BarChart3 },
+      { label: "Profilul meu", path: "/profile", icon: UserCircle },
     ]
   }
   if (user?.rol === "PROFESOR") {
@@ -36,6 +38,8 @@ export function getNavItems(user: User | null | undefined): NavItem[] {
       { label: "Catalog resurse", path: "/resources", icon: Cpu },
       { label: "Rezervările mele", path: "/reservations", icon: Calendar },
       { label: "Laboratoare și săli", path: "/rooms", icon: DoorOpen },
+      { label: "Rapoarte", path: "/reports", icon: BarChart3 },
+      { label: "Profilul meu", path: "/profile", icon: UserCircle },
     ]
   }
   if (isAdmin) {
@@ -45,8 +49,10 @@ export function getNavItems(user: User | null | undefined): NavItem[] {
       { label: "Rezervările mele", path: "/reservations", icon: Calendar },
       ...(canViewTechnical ? [{ label: "Jurnal tehnic", path: "/technical-history", icon: Wrench }] : []),
       { label: "Laboratoare și săli", path: "/rooms", icon: DoorOpen },
+      { label: "Rapoarte", path: "/reports", icon: BarChart3 },
       { label: "Administrare", path: "/admin", icon: ShieldCheck },
       { label: "Structură academică", path: "/admin/academic", icon: Building2 },
+      { label: "Profilul meu", path: "/profile", icon: UserCircle },
     ]
   }
   return [
@@ -54,6 +60,8 @@ export function getNavItems(user: User | null | undefined): NavItem[] {
     { label: "Catalog resurse", path: "/resources", icon: Cpu },
     { label: "Rezervările mele", path: "/reservations", icon: Calendar },
     { label: "Laboratoare și săli", path: "/rooms", icon: DoorOpen },
+    { label: "Rapoarte", path: "/reports", icon: BarChart3 },
+    { label: "Profilul meu", path: "/profile", icon: UserCircle },
   ]
 }
 

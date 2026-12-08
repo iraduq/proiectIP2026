@@ -23,6 +23,8 @@ import { TechnicalHistoryPage } from "./pages/technical/TechnicalHistoryPage"
 import { ProfessorDashboardPage } from "./pages/professor/ProfessorDashboardPage"
 import { LabPage } from "./pages/lab/LabPage"
 import { GroupBookingPage } from "./pages/professor/GroupBookingPage"
+import { ProfilePage } from "./pages/profile/ProfilePage"
+import { ReportsPage } from "./pages/reports/ReportsPage"
 
 type Guard = Parameters<typeof ProtectedRoute>[0]["allow"]
 
@@ -43,6 +45,8 @@ export function App() {
           <Route path="/resources" element={guarded(<ResourcesPage />)} />
           <Route path="/resources/:id" element={guarded(<ResourceDetailPage />)} />
           <Route path="/reservations" element={guarded(<ReservationsPage />)} />
+          <Route path="/reports" element={guarded(<ReportsPage />)} />
+          <Route path="/profile" element={guarded(<ProfilePage />)} />
           <Route path="/reservations/new" element={<Navigate to="/resources" replace />} />
           <Route
             path="/technical-history"

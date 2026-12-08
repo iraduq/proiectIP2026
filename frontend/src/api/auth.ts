@@ -29,6 +29,16 @@ export interface RegistrationFaculty {
   institutie_nume: string
 }
 
+export interface UpdateProfilePayload {
+  first_name?: string
+  last_name?: string
+}
+
+export interface ChangePasswordPayload {
+  current_password: string
+  new_password: string
+}
+
 export const authApi = {
   async getRegistrationFaculties(): Promise<RegistrationFaculty[]> {
     const { data } = await api.get<RegistrationFaculty[]>("/auth/faculties")
@@ -47,6 +57,16 @@ export const authApi = {
 
   async getMe(): Promise<User> {
     const { data } = await api.get<User>("/auth/me")
+    return data
+  },
+
+  async updateProfile(payload: UpdateProfilePayload): Promise<User> {
+    const { data } = await api.patch<User>("/auth/me", payload)
+    return data
+  },
+
+  async changePassword(payload: ChangePasswordPayload): Promise<{ message: string }> {
+    const { data } = await api.post<{ message: string }>("/auth/change-password", payload)
     return data
   },
 
