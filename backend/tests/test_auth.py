@@ -9,7 +9,7 @@ async def test_register_user_success(client: AsyncClient):
     payload = {
         "first_name": "Ion",
         "last_name": "Popescu",
-        "email": "ion.popescu@univ.ro",
+        "email": "ion.popescu@student.usv.ro",
         "password": "Password123!",
         "rol": "STUDENT",
         "numar_matricol": "CS123456",
@@ -30,7 +30,7 @@ async def test_register_weak_password(client: AsyncClient):
     payload = {
         "first_name": "Ion",
         "last_name": "Popescu",
-        "email": "ion.weak@univ.ro",
+        "email": "ion.weak@student.usv.ro",
         "password": "simple",
         "rol": "STUDENT",
     }
@@ -43,7 +43,7 @@ async def test_register_duplicate_email(client: AsyncClient):
     payload = {
         "first_name": "Ion",
         "last_name": "Popescu",
-        "email": "ion.duplicate@univ.ro",
+        "email": "ion.duplicate@student.usv.ro",
         "password": "Password123!",
         "rol": "STUDENT",
     }
@@ -54,6 +54,7 @@ async def test_register_duplicate_email(client: AsyncClient):
     assert second_response.status_code == 409
     data = second_response.json()
     assert data["code"] == "user_email_already_exists"
+    assert "Autentifică-te" in data["detail"]
 
 
 @pytest.mark.asyncio
@@ -61,14 +62,14 @@ async def test_login_success(client: AsyncClient):
     register_payload = {
         "first_name": "Maria",
         "last_name": "Ionescu",
-        "email": "maria.ionescu@univ.ro",
+        "email": "maria.ionescu@student.usv.ro",
         "password": "SecurePassword123!",
         "rol": "STUDENT",
     }
     await client.post("/api/auth/register", json=register_payload)
 
     login_payload = {
-        "email": "maria.ionescu@univ.ro",
+        "email": "maria.ionescu@student.usv.ro",
         "password": "SecurePassword123!",
     }
     response = await client.post("/api/auth/login", json=login_payload)
@@ -83,14 +84,14 @@ async def test_login_invalid_password(client: AsyncClient):
     register_payload = {
         "first_name": "George",
         "last_name": "Dan",
-        "email": "george.dan@univ.ro",
+        "email": "george.dan@student.usv.ro",
         "password": "CorrectPassword123!",
         "rol": "STUDENT",
     }
     await client.post("/api/auth/register", json=register_payload)
 
     login_payload = {
-        "email": "george.dan@univ.ro",
+        "email": "george.dan@student.usv.ro",
         "password": "WrongPassword123!",
     }
     response = await client.post("/api/auth/login", json=login_payload)
@@ -133,3 +134,33 @@ async def test_security_headers_present(client: AsyncClient):
     assert response.headers.get("X-Frame-Options") == "DENY"
     assert response.headers.get("X-Content-Type-Options") == "nosniff"
     assert response.headers.get("Referrer-Policy") == "no-referrer"
+
+
+def _payload(email: str) -> dict:
+    return {
+        "first_name": "Victor",
+        "last_name": "Pamparau",
+        "email": email,
+        "password": "Password123!",
+        "rol": "STUDENT",
+    }
+
+
+@pytest.mark.asyncio
+async def test_register_rejects_non_institutional_email(client: AsyncClient):
+    response = await client.post("/api/auth/register", json=_payload("victor@yahoo.com"))
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_institutional_email"
+
+
+@pytest.mark.asyncio
+async def test_register_rejects_lookalike_domain(client: AsyncClient):
+    response = await client.post("/api/auth/register", json=_payload("victor@student.usv.ro.evil.com"))
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_register_accepts_institutional_email_any_case(client: AsyncClient):
+    response = await client.post("/api/auth/register", json=_payload("Victor.Pamparau@Student.USV.ro"))
+    assert response.status_code == 201
+    assert response.json()["email"] == "victor.pamparau@student.usv.ro"

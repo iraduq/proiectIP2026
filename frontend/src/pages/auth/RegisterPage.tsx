@@ -6,6 +6,8 @@ import { AuthBrandingPanel } from "./components/AuthBrandingPanel"
 import { Button } from "../../components/ui/button"
 import { Input } from "../../components/ui/input"
 
+const STUDENT_EMAIL_DOMAIN = "@student.usv.ro"
+
 export function RegisterPage() {
   const [lastName, setLastName] = useState("")
   const [firstName, setFirstName] = useState("")
@@ -13,6 +15,7 @@ export function RegisterPage() {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
+  const [emailTaken, setEmailTaken] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const { register } = useAuth()
   const navigate = useNavigate()
@@ -20,6 +23,12 @@ export function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    setEmailTaken(false)
+
+    if (!email.trim().toLowerCase().endsWith(STUDENT_EMAIL_DOMAIN)) {
+      setError(`Folosește adresa de e-mail instituțională (${STUDENT_EMAIL_DOMAIN}).`)
+      return
+    }
 
     if (password !== confirmPassword) {
       setError("Parolele introduse nu coincid.")
@@ -38,6 +47,7 @@ export function RegisterPage() {
       navigate("/dashboard")
     } catch (err: any) {
       const detail = err.response?.data?.detail
+      setEmailTaken(err.response?.data?.code === "user_email_already_exists")
       if (typeof detail === "string") {
         setError(detail)
       } else if (Array.isArray(detail) && detail.length > 0) {
@@ -69,7 +79,17 @@ export function RegisterPage() {
             {error && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{error}</span>
+                <span>
+                  {error}
+                  {emailTaken && (
+                    <>
+                      {" "}
+                      <Link to="/login" className="font-semibold underline">
+                        Mergi la autentificare
+                      </Link>
+                    </>
+                  )}
+                </span>
               </div>
             )}
 
@@ -106,7 +126,7 @@ export function RegisterPage() {
                 <Input
                   type="email"
                   required
-                  placeholder="nume@exemplu.ro"
+                  placeholder={`nume.prenume${STUDENT_EMAIL_DOMAIN}`}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="h-10 rounded-lg border-neutral-200 bg-white text-xs placeholder:text-neutral-400"

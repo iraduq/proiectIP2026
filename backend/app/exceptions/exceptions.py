@@ -52,9 +52,19 @@ class UnauthorizedAccessError(AppException):
 class UserEmailAlreadyExistsError(AppException):
     def __init__(self, email: str) -> None:
         super().__init__(
-            message=f"Adresa de email '{email}' este deja înregistrată.",
+            message=f"Există deja un cont cu adresa '{email}'. Autentifică-te sau folosește o altă adresă de e-mail.",
             status_code=status.HTTP_409_CONFLICT,
             code="user_email_already_exists",
+        )
+
+
+class InvalidInstitutionalEmailError(AppException):
+    def __init__(self, domains: list[str]) -> None:
+        allowed = ", ".join(f"@{d}" for d in domains)
+        super().__init__(
+            message=f"Folosește adresa de e-mail instituțională ({allowed}).",
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            code="invalid_institutional_email",
         )
 
 

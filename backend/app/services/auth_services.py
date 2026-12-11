@@ -4,10 +4,12 @@ from app.api.schemas.users import LoginSchema, UserCreate, UserResponse
 from app.db.models import UserRole
 from app.exceptions.exceptions import (
     InvalidCredentialsError,
+    InvalidInstitutionalEmailError,
     PasswordValidationError,
     UnauthorizedAccessError,
     UserEmailAlreadyExistsError,
 )
+from app.config import settings
 from app.repositories.auth_repository import auth_repository
 from app.utils.security import create_access_token, get_password_hash, is_password_strong, verify_password
 
@@ -17,6 +19,10 @@ class AuthService:
         # Rolul vine de la client: pe ruta publică se poate crea doar cont de student.
         if data.rol != UserRole.STUDENT:
             raise UnauthorizedAccessError("Înregistrarea publică permite doar conturi de student.")
+
+        domain = data.email.rsplit("@", 1)[-1].lower()
+        if domain not in {d.lower() for d in settings.student_email_domains}:
+            raise InvalidInstitutionalEmailError(settings.student_email_domains)
 
         if not is_password_strong(data.password):
             raise PasswordValidationError()
