@@ -61,13 +61,19 @@ export function LabActiveSection({ labName, reservations, onReturn }: Props) {
               {r.preluat_la ? <Pill tone="dark">În derulare</Pill> : <Pill tone="outline">Nepredat</Pill>}
             </Cell>
             <Cell className="w-[112px] shrink-0">
-              <button
-                type="button"
-                onClick={() => onReturn(r.id)}
-                className="inline-flex h-6 items-center rounded-md border border-neutral-200 bg-white px-2 text-xs font-medium text-neutral-950 hover:bg-neutral-50"
-              >
-                Retur
-              </button>
+              {r.preluat_la ? (
+                <button
+                  type="button"
+                  onClick={() => onReturn(r.id)}
+                  className="inline-flex h-6 items-center rounded-md border border-neutral-200 bg-white px-2 text-xs font-medium text-neutral-950 hover:bg-neutral-50"
+                >
+                  Retur
+                </button>
+              ) : (
+                <span className="text-xs text-neutral-400" title="Echipamentul trebuie predat înainte de retur">
+                  De predat
+                </span>
+              )}
             </Cell>
           </div>
         ))}

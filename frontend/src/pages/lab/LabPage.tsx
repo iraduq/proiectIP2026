@@ -24,6 +24,7 @@ export function LabPage() {
   const labName = lab.rooms.length === 1 ? shortName(first.nume) : lab.rooms.length > 1 ? `${lab.rooms.length} laboratoare` : ""
   const manager = user?.nume ?? ""
   const toHandOver = lab.approved.filter((r) => !r.preluat_la)
+  const toReturn = lab.approved.filter((r) => r.preluat_la)
 
   const startReturn = (id: number) => {
     setReturnId(id)
@@ -44,7 +45,7 @@ export function LabPage() {
           <LabReturnCard
             labName={labName}
             managerName={manager}
-            reservations={lab.approved}
+            reservations={toReturn}
             preselected={returnId}
             onGiveBack={lab.giveBack}
           />

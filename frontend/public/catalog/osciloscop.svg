@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-label="Osciloscop digital">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#111827"/><stop offset="1" stop-color="#1f2937"/></linearGradient></defs>
+  <rect width="900" height="600" fill="url(#bg)"/>
+  <rect x="150" y="90" width="600" height="420" rx="22" fill="#374151"/>
+  <rect x="180" y="120" width="420" height="330" rx="10" fill="#020617"/>
+  <g stroke="#14532d" stroke-width="1">
+    <path d="M180 175H600M180 230H600M180 285H600M180 340H600M180 395H600M240 120V450M300 120V450M360 120V450M420 120V450M480 120V450M540 120V450"/>
+  </g>
+  <path d="M180 285 C215 150 250 150 285 285 S355 420 390 285 S460 150 495 285 S565 420 600 285" fill="none" stroke="#facc15" stroke-width="5"/>
+  <path d="M180 330 C220 250 260 250 300 330 S380 410 420 330 S500 250 540 330 S580 390 600 330" fill="none" stroke="#22d3ee" stroke-width="4" opacity=".9"/>
+  <g fill="#9ca3af"><circle cx="670" cy="170" r="30"/><circle cx="670" cy="270" r="30"/><circle cx="670" cy="370" r="30"/></g>
+  <g fill="#111827"><rect x="666" y="150" width="8" height="22" rx="3"/><rect x="666" y="250" width="8" height="22" rx="3"/><rect x="666" y="350" width="8" height="22" rx="3"/></g>
+  <g fill="#f97316"><circle cx="210" cy="480" r="8"/><circle cx="250" cy="480" r="8"/></g>
+  <g fill="#e5e7eb"><circle cx="560" cy="480" r="12"/><circle cx="610" cy="480" r="12"/><circle cx="660" cy="480" r="12"/><circle cx="710" cy="480" r="12"/></g>
+</svg>

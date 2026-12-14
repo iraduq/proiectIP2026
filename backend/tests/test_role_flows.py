@@ -130,6 +130,17 @@ async def test_approval_and_custody_permissions(client, seeded) -> None:
 
 
 @pytest.mark.asyncio
+async def test_return_before_handover_has_clear_message(client, seeded) -> None:
+    res = await lab_resource(client, seeded["lab1"])
+    rid = (await book(client, seeded["student1"], res["id"], 5)).json()["id"]
+    assert (await client.post(f"/api/reservations/{rid}/approve", headers=seeded["lab1"])).status_code == 200
+    early = await client.post(f"/api/reservations/{rid}/return", headers=seeded["lab1"])
+    assert early.status_code == 400
+    assert early.json()["code"] == "reservation_not_handed_over"
+    assert "predarea" in early.json()["detail"]
+
+
+@pytest.mark.asyncio
 async def test_reject_and_cancel(client, seeded) -> None:
     res = await lab_resource(client, seeded["lab1"])
     rid = (await book(client, seeded["student1"], res["id"], 4)).json()["id"]

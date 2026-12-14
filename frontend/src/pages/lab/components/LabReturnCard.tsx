@@ -50,7 +50,7 @@ export function LabReturnCard({ labName, managerName, reservations, preselected,
         reservations={reservations}
         value={selected}
         onChange={setSelected}
-        disabledText="Nicio rezervare de returnat"
+        disabledText="Nicio rezervare predată, de returnat"
       />
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2 text-sm font-medium text-[#b91c1c]">

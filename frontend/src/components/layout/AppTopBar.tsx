@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom"
+import { LogOut } from "lucide-react"
 import type { User } from "../../types"
 import { roleLabel } from "./navItems"
 
@@ -5,9 +7,10 @@ interface AppTopBarProps {
   breadcrumbs: string[]
   user: User | null | undefined
   badges?: string[]
+  onLogout?: () => void
 }
 
-export function AppTopBar({ breadcrumbs, user, badges }: AppTopBarProps) {
+export function AppTopBar({ breadcrumbs, user, badges, onLogout }: AppTopBarProps) {
   return (
     <header className="h-14 border-b border-[#e5e7eb] bg-white px-8 flex items-center justify-between shrink-0">
       <div className="flex items-center gap-2 text-xs text-neutral-500">
@@ -24,6 +27,11 @@ export function AppTopBar({ breadcrumbs, user, badges }: AppTopBarProps) {
       <div className="flex items-center gap-4 text-xs">
         {user ? (
           <div className="flex items-center gap-2.5">
+            <Link
+              to="/profile"
+              title="Profilul meu"
+              className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-neutral-100 transition-colors"
+            >
             <div className="text-right">
               <div className="font-bold text-xs text-neutral-900 leading-tight">{user.nume}</div>
               {badges && badges.length > 0 ? (
@@ -47,6 +55,18 @@ export function AppTopBar({ breadcrumbs, user, badges }: AppTopBarProps) {
             <div className="h-8 w-8 rounded-full bg-neutral-900 text-white flex items-center justify-center font-bold text-xs shrink-0">
               {user.nume.charAt(0).toUpperCase()}
             </div>
+            </Link>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Deconectare"
+                aria-label="Deconectare"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-neutral-500 hover:bg-red-50 hover:text-red-600 transition-colors"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            )}
           </div>
         ) : (
           <div className="flex items-center gap-2 text-neutral-500">

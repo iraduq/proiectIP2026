@@ -22,6 +22,7 @@ from app.exceptions.exceptions import (
     ReservationConflictError,
     ReservationLimitExceededError,
     ReservationNotFoundError,
+    ReservationNotHandedOverError,
     ReservationStateTransitionError,
     ResourceDefectiveError,
     ResourceInMaintenanceError,
@@ -314,8 +315,10 @@ class ReservationService:
         current_state = reservation.stare
 
         self._ensure_custody_rights(actor, reservation)
-        if current_state != StareRezervare.APROBATA or reservation.preluat_la is None:
+        if current_state != StareRezervare.APROBATA:
             raise ReservationStateTransitionError(current_state.value, StareRezervare.FINALIZATA.value)
+        if reservation.preluat_la is None:
+            raise ReservationNotHandedOverError()
 
         reservation.stare = StareRezervare.FINALIZATA
 

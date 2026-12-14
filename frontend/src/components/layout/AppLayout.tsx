@@ -22,7 +22,7 @@ export function AppLayout({ children, breadcrumbs = ["Spațiu de lucru", "Panou 
     <div className="flex min-h-screen bg-[#fafafa]">
       <AppSidebar user={user} onLogout={handleLogout} />
       <main className="flex-1 flex flex-col min-w-0">
-        <AppTopBar breadcrumbs={breadcrumbs} user={user} badges={topBarBadges} />
+        <AppTopBar breadcrumbs={breadcrumbs} user={user} badges={topBarBadges} onLogout={handleLogout} />
         <div className="flex-1 p-8 overflow-y-auto">{children}</div>
       </main>
     </div>

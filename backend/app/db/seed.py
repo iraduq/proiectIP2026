@@ -23,6 +23,7 @@ from app.db.models import (
     role_permissions,
 )
 from app.utils.roles import PERMISSION_DESCRIPTIONS, ROLE_PERMISSIONS_MAP
+from app.db.catalog_images import refresh_catalog_images
 from app.utils.security import get_password_hash
 
 DEFAULT_PASSWORD = "Password123!"
@@ -465,7 +466,7 @@ CATALOG_BLUEPRINTS: list[dict] = [
     },
     {
         "category": "Robotică & Sisteme Autonome",
-        "image": "https://images.unsplash.com/photo-1563206767-5b18f218e8de?auto=format&fit=crop&w=900&q=80",
+        "image": "/catalog/brat-robotic.svg",
         "items": [
             ("INV-USV-2026-013", "Braț Robotic Educațional Niryo Ned 2 Nr. 1", "6 axe · ROS2 Humble · Gripper Vacuum & Magnetic · Lab 208", StareTehnica.DISPONIBILA),
             ("INV-USV-2026-014", "Braț Robotic Educațional Niryo Ned 2 Nr. 2", "6 axe · ROS2 Humble · Kit Conveior & Cameră Vision · Lab 208", StareTehnica.DISPONIBILA),
@@ -483,7 +484,7 @@ CATALOG_BLUEPRINTS: list[dict] = [
     },
     {
         "category": "Aparatură Măsură & Osciloscoape",
-        "image": "https://images.unsplash.com/photo-1581092162384-8987c1d64718?auto=format&fit=crop&w=900&q=80",
+        "image": "/catalog/osciloscop.svg",
         "items": [
             ("INV-USV-2026-025", "Osciloscop Digital Rohde & Schwarz RTB2004 Nr. 1", "300 MHz · 4 Canale · 2.5 GSa/s · ADC 10-bit · Lab 105", StareTehnica.DISPONIBILA),
             ("INV-USV-2026-026", "Osciloscop Digital Rohde & Schwarz RTB2004 Nr. 2", "300 MHz · 16 Canale Logice MSO · Generator Arbitrar · Lab 105", StareTehnica.DISPONIBILA),
@@ -519,7 +520,7 @@ CATALOG_BLUEPRINTS: list[dict] = [
     },
     {
         "category": "Imprimare 3D & Prototipare Rapidă",
-        "image": "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=900&q=80",
+        "image": "/catalog/imprimanta-3d.svg",
         "items": [
             ("INV-USV-2026-049", "Imprimantă 3D Bambu Lab X1-Carbon Combo AMS Nr. 1", "CoreXY 500 mm/s · Multi-filament 4 Culori · LiDAR Calibrare · Lab Prototipare", StareTehnica.DISPONIBILA),
             ("INV-USV-2026-050", "Imprimantă 3D Bambu Lab X1-Carbon Combo AMS Nr. 2", "CoreXY 500 mm/s · Hotend 300°C Fibră Carbon/PAHT-CF · Lab Prototipare", StareTehnica.DISPONIBILA),
@@ -693,7 +694,7 @@ async def seed_resources_and_reservations(db: AsyncSession) -> None:
             StareTehnica.DISPONIBILA,
             "Braț robotic colaborativ cu 6 grade de libertate pentru cercetare aplicată.",
             "Rază de acțiune 500mm, sarcină utilă 3kg, precizie +/-0.03mm, senzor integrat de forță și cuplu.",
-            "https://images.unsplash.com/photo-1563206767-5b18f218e8de?auto=format&fit=crop&w=900&q=80",
+            "/catalog/brat-robotic.svg",
         ),
         (
             "Platformă Mobilă Cercetare TurtleBot 4 Pro",
@@ -713,7 +714,7 @@ async def seed_resources_and_reservations(db: AsyncSession) -> None:
             StareTehnica.DISPONIBILA,
             "Osciloscop digital de înaltă precizie pentru semnale rapide.",
             "4 canale analogice, lățime bandă 1 GHz, rată eșantionare 5 GSa/s, memorie 4 Mpts.",
-            "https://images.unsplash.com/photo-1581092162384-8987c1d64718?auto=format&fit=crop&w=900&q=80",
+            "/catalog/osciloscop.svg",
         ),
         (
             "Analizor de Spectru RF Rohde & Schwarz",
@@ -743,7 +744,7 @@ async def seed_resources_and_reservations(db: AsyncSession) -> None:
             StareTehnica.DISPONIBILA,
             "Imprimantă 3D de mare viteză cu sistem multi-material AMS pentru fibră de carbon.",
             "Volum 256x256x256 mm, viteză 500 mm/s, calibrare LiDAR automată, cameră monitorizare AI.",
-            "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=900&q=80",
+            "/catalog/imprimanta-3d.svg",
         ),
         (
             "Braț Robotic Educațional Niryo Ned 2",
@@ -753,7 +754,7 @@ async def seed_resources_and_reservations(db: AsyncSession) -> None:
             StareTehnica.DISPONIBILA,
             "Braț robotic colaborativ pe 6 axe bazat pe ROS 2 pentru aplicații de laborator și vedere artificială.",
             "6 axe, repetabilitate 0.5 mm, ROS 2 integrat pe Raspberry Pi 4, gripper adaptiv și cameră Vision.",
-            "https://images.unsplash.com/photo-1563206767-5b18f218e8de?auto=format&fit=crop&w=900&q=80",
+            "/catalog/brat-robotic.svg",
         ),
         (
             "Kit NVIDIA Jetson Orin Nano Dev Kit",
@@ -773,7 +774,7 @@ async def seed_resources_and_reservations(db: AsyncSession) -> None:
             StareTehnica.DISPONIBILA,
             "Osciloscop digital cu rezoluție verticală pe 10 biți și ecran tactil capacitiv pentru analiză de semnal.",
             "Lățime bandă 300 MHz, 4 canale analogice, rată eșantionare 2.5 GSa/s, memorie 20 Mpts, ecran 10.1 inch.",
-            "https://images.unsplash.com/photo-1581092162384-8987c1d64718?auto=format&fit=crop&w=900&q=80",
+            "/catalog/osciloscop.svg",
         ),
         (
             "Workstation AI Deep Learning",
@@ -831,6 +832,8 @@ async def seed_resources_and_reservations(db: AsyncSession) -> None:
                 )
             )
             existing_codes.add(cod)
+
+    await refresh_catalog_images(db)
 
     if new_resources:
         db.add_all(new_resources)

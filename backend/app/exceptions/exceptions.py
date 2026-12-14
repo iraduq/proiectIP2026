@@ -234,6 +234,15 @@ class ReservationStateTransitionError(AppException):
         )
 
 
+class ReservationNotHandedOverError(AppException):
+    def __init__(self) -> None:
+        super().__init__(
+            message="Echipamentul nu a fost predat încă. Confirmă mai întâi predarea, apoi poți înregistra returul.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="reservation_not_handed_over",
+        )
+
+
 class TechnicalHistoryNotFoundError(AppException):
     def __init__(self, history_id: int) -> None:
         super().__init__(
