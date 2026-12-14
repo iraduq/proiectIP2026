@@ -62,7 +62,8 @@ async def security_middleware(request: Request, call_next):
             )
 
     accept_header = request.headers.get("accept", "*/*")
-    if not is_docs_path and "*/*" not in accept_header and "application/json" not in accept_header:
+    allows_csv = path.endswith(".csv") and "text/csv" in accept_header
+    if not is_docs_path and not allows_csv and "*/*" not in accept_header and "application/json" not in accept_header:
         return JSONResponse(
             status_code=status.HTTP_406_NOT_ACCEPTABLE,
             content={"detail": "API-ul acceptă doar răspunsuri în format application/json."},
